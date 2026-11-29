@@ -4295,5 +4295,24 @@
   "teams": null,
   "team_pool": null,
   "race_fallback": null
+ },
+ {
+  "date": "2026-11-29T11:00:50.932685+00:00",
+  "title": "Ball race 20261129_1055",
+  "hook": "KAUN JEETEGA?",
+  "video_id": "VgeoDLAJwiA",
+  "seed": 873472,
+  "format": "race",
+  "genre": null,
+  "topic": "ball race",
+  "yt_title": "Finish line pe kya hua? 😱🏁 | Ball Race #138 #shorts",
+  "series": "BALL RACE #138",
+  "names": null,
+  "variant": "classic",
+  "ab": "race-h3",
+  "race_kind": "fan",
+  "teams": null,
+  "team_pool": null,
+  "race_fallback": null
  }
 ]
