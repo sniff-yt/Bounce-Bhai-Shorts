@@ -4431,5 +4431,24 @@
   "teams": null,
   "team_pool": null,
   "race_fallback": null
+ },
+ {
+  "date": "2026-12-02T16:13:53.903758+00:00",
+  "title": "Ball race 20261202_1606",
+  "hook": "KAUN JEETEGA?",
+  "video_id": "xIz4CDBWQdo",
+  "seed": 791340,
+  "format": "race",
+  "genre": null,
+  "topic": "ball race",
+  "yt_title": "Kaun jeetega? Apna colour chuno! 🔴🔵🟢 | Ball Race #139 #shorts",
+  "series": "BALL RACE #139",
+  "names": null,
+  "variant": "classic",
+  "ab": "race-h1",
+  "race_kind": "fan",
+  "teams": null,
+  "team_pool": null,
+  "race_fallback": null
  }
 ]
