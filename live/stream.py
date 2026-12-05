@@ -252,6 +252,7 @@ class Output:
         self.out_size = (out_w, out_h)
         self.q = queue.Queue(maxsize=FPS * 2)
         self.t0 = None
+        self.sent = 0
         self.paced = not test
         self.done = threading.Event()
         threading.Thread(target=self._writer, daemon=True).start()
@@ -289,6 +290,7 @@ class Output:
                 for pk in self.a.encode(af):
                     self.c.mux(pk)
                 i += 1
+                self.sent = i
                 samples += len(audio)
             for st in (self.v, self.a):
                 for pk in st.encode(None):
@@ -348,6 +350,7 @@ class Show:
         hold = None
         if not self.factory.library() and self.out is not None and not self.fake:
             hold = self._hold_frames()
+            log("first race rendering - streaming the 'starting soon' card meanwhile")
         deadline = time.time() + (2 if self.factory.library() else 1800)   # first start waits for the first render
         while time.time() < deadline and not STOP.is_set():
             if hold is not None:                       # keep YouTube fed: 1 s of the holding card per loop
@@ -510,7 +513,7 @@ def main():
         YouTube Studio (or the broadcast is deleted), or type !stop in chat, the whole stream shuts down."""
         chat = ytlive.Chat(ytlive.client(), game.on_message, on_owner=owner_command)   # own client: httplib2 not thread-safe
         chat.start()
-        ours = None
+        ours, st = None, None
         while not STOP.is_set():
             try:
                 if max_h and time.time() - t0 > max_h * 3600:
@@ -519,6 +522,14 @@ def main():
                     st = ytlive.broadcast_status(yt, ours)
                     if st in (None, "complete", "revoked"):
                         stop(f"broadcast {ours} is {st or 'deleted'} on YouTube")
+                    if st != "live" and stream_id:
+                        ss, health = ytlive.stream_health(yt, stream_id)
+                        log(f"broadcast {st}, ingest {ss}/{health}, frames sent {out.sent}")
+                        if ss == "active" and st in ("ready", "testStarting", "testing", "created"):
+                            try:
+                                ytlive.go_live(yt, ours)
+                            except Exception as e:
+                                log("transition failed:", str(e)[:200])
                 elif stream_id:
                     b = ytlive.active_broadcast(yt) or ytlive.reuse_upcoming(yt, stream_id) \
                         or ytlive.create_broadcast(yt, stream_id)
@@ -530,11 +541,11 @@ def main():
                         ours = b["id"]
             except Exception as e:
                 log("broadcast check failed:", type(e).__name__, str(e)[:200])
-            STOP.wait(int(os.environ.get("LIVE_WATCH_S", "60")))   # liveBroadcasts.list = 1 unit -> ~1.4k units/day
+            STOP.wait(int(os.environ.get("LIVE_WATCH_S", "60")) if ours and st == "live" else 15)   # liveBroadcasts.list = 1 unit -> ~1.4k units/day
 
-    threading.Thread(target=keep_broadcast, daemon=True).start()
     signal.signal(signal.SIGTERM, lambda *a: (STOP.set(), os._exit(0)))
     out = Output(target)
+    threading.Thread(target=keep_broadcast, daemon=True).start()
     log("streaming to YouTube", "(auto stream)" if stream_id else "(your stream key)")
     try:
         Show(out, game, factory).run()

@@ -99,6 +99,20 @@ def reuse_upcoming(yt, stream_id):
     return b
 
 
+def stream_health(yt, stream_id):
+    items = yt.liveStreams().list(part="id,status", id=stream_id).execute().get("items", [])
+    if not items:
+        return None, None
+    st = items[0]["status"]
+    return st.get("streamStatus"), (st.get("healthStatus") or {}).get("status")
+
+
+def go_live(yt, broadcast_id):
+    """Flip the broadcast to LIVE ourselves (auto-start sometimes never fires)."""
+    yt.liveBroadcasts().transition(broadcastStatus="live", id=broadcast_id, part="id,status").execute()
+    log("transitioned", broadcast_id, "to live")
+
+
 def broadcast_status(yt, broadcast_id):
     """lifeCycleStatus of one broadcast ('live', 'testing', 'complete', 'revoked', ...) or None if it is gone."""
     items = yt.liveBroadcasts().list(part="id,status", id=broadcast_id).execute().get("items", [])
