@@ -52,6 +52,7 @@ RESULT_S = float(os.environ.get("LIVE_RESULT_S", "6"))
 LIB = os.environ.get("LIVE_LIBRARY") or os.path.join(HERE, "library")
 STATE = os.path.join(HERE, "state")
 LIB_MAX = int(os.environ.get("LIVE_LIBRARY_MAX", "40"))
+MIN_READY = int(os.environ.get("LIVE_MIN_READY", "5"))   # races rendered before we go live
 NO_REPEAT = int(os.environ.get("LIVE_NO_REPEAT", "8"))
 STOP = threading.Event()
 
@@ -106,7 +107,7 @@ class Factory(threading.Thread):
 
     def run(self):
         while not STOP.is_set():
-            if self.fresh.qsize() >= 3:
+            if self.fresh.qsize() >= 3 and len(self.library()) >= MIN_READY:
                 time.sleep(5)
                 continue
             p = self.render_one()
@@ -480,6 +481,19 @@ def main():
         out.close()
         log("test video:", target)
         os._exit(0)
+
+    if factory.is_alive() and len(factory.library()) < MIN_READY:     # go live only once enough different races are ready
+        log(f"rendering races before going live: {len(factory.library())}/{MIN_READY}")
+        while len(factory.library()) < MIN_READY and not STOP.is_set():
+            n = len(factory.library())
+            time.sleep(10)
+            if len(factory.library()) != n:
+                log(f"ready: {len(factory.library())}/{MIN_READY}")
+    while not factory.fresh.empty():          # library already holds them; start fresh picks from it
+        try:
+            factory.fresh.get_nowait()
+        except queue.Empty:
+            break
 
     import ytlive
     yt = ytlive.client()

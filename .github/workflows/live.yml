@@ -96,6 +96,7 @@ jobs:
           BB_OUT_FPS: "30"             # races render at 30 fps (live is 30 fps): ~2x faster -> more variety
           LIVE_CLIP_PRESET: "ultrafast"
           LIVE_SEARCH_S: "20"
+          LIVE_MIN_READY: "5"          # go live only after 5 races are rendered (instant when cached)
         run: |
           H="${{ github.event.inputs.hours || '5.5' }}"
           H=$(python3 -c "import sys;h=float(sys.argv[1] or 3);print(max(0.25,min(h,5.5)))" "$H")
