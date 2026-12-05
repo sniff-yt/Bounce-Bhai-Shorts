@@ -36,7 +36,7 @@ permissions:
 jobs:
   live:
     runs-on: ubuntu-24.04
-    timeout-minutes: 350
+    timeout-minutes: 355
     if: github.event_name != 'schedule' || vars.LIVE_AUTO != 'off'
     steps:
       - name: One stream per day
@@ -51,6 +51,17 @@ jobs:
 
       - uses: actions/checkout@v4
         if: env.SKIP != '1'
+
+      - name: Restore races + leaderboard from the last run
+        if: env.SKIP != '1'
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            live/library
+            live/state/leaderboard.json
+            live/state/stream.json
+          key: live-lib-${{ github.run_id }}
+          restore-keys: live-lib-
 
       - uses: actions/setup-python@v5
         if: env.SKIP != '1'
@@ -83,3 +94,13 @@ jobs:
           H=$(python3 -c "import sys;h=float(sys.argv[1] or 3);print(max(0.25,min(h,5.5)))" "$H")
           echo "Live for up to $H h. End the stream in YouTube Studio (or type !stop in chat) to stop earlier."
           LIVE_MAX_HOURS="$H" python live/stream.py
+
+      - name: Save races + leaderboard for the next run
+        if: always() && env.SKIP != '1'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            live/library
+            live/state/leaderboard.json
+            live/state/stream.json
+          key: live-lib-${{ github.run_id }}
