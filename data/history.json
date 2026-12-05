@@ -4509,5 +4509,24 @@
   "teams": null,
   "team_pool": null,
   "race_fallback": null
+ },
+ {
+  "date": "2026-12-05T10:42:40.924766+00:00",
+  "title": "Ball escape 20261205_1039",
+  "hook": "3 second mein guess karo: nikal paayegi?",
+  "video_id": "1bKNv0lWfiA",
+  "seed": 82185,
+  "format": "sim",
+  "genre": null,
+  "topic": "ball escape",
+  "yt_title": "3 second mein guess karo: nikal paayegi? 🔴 | Ball Escape #38 #shorts",
+  "series": "BALL ESCAPE #38",
+  "names": null,
+  "variant": "gap",
+  "ab": "sim-h0",
+  "race_kind": null,
+  "teams": null,
+  "team_pool": null,
+  "race_fallback": null
  }
 ]
