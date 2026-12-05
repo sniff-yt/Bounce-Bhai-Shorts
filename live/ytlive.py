@@ -94,7 +94,7 @@ def upcoming_bound(yt, stream_id):
 
 
 def create_broadcast(yt, stream_id):
-    title = os.environ.get("LIVE_TITLE", "🔴 24/7 Ball Race LIVE | Comment your colour: RED, BLUE ya GREEN? 🏁")
+    title = os.environ.get("LIVE_TITLE", "🔴 Ball Race LIVE | Comment RED, BLUE ya GREEN? 🏁 #shorts #live")
     desc = os.environ.get("LIVE_DESC", (
         "Non-stop physics ball races, 24/7. Comment RED, BLUE or GREEN before each race to guess the winner. "
         "Right guesses get points on the live leaderboard!\n"

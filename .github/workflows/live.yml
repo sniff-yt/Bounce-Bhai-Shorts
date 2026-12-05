@@ -1,12 +1,19 @@
-name: Bounce Bhai LIVE (manual)
+name: Bounce Bhai LIVE
 
-# Start: Actions tab -> "Bounce Bhai LIVE (manual)" -> Run workflow.  Runs ONCE, never re-triggers itself.
+# Auto: goes live every day at 17:30 IST (India's evening peak) for 5.5 h, ending ~23:00 IST.
+#       A second cron 30 min later is a backup, because GitHub sometimes drops scheduled runs; it skips itself
+#       if today's stream already started. One stream per day, never back-to-back.
+#       Turn auto off: Settings -> Secrets and variables -> Actions -> Variables -> LIVE_AUTO = off
+# Manual: Actions tab -> "Bounce Bhai LIVE" -> Run workflow.
 # Stop:  press END STREAM in YouTube Studio, or type !stop in the live chat (channel owner only).
 #        The job ends cleanly within ~1 minute. Hard cap: the "hours" input (max 5.5, GitHub kills jobs at 6 h).
 # For a true 24/7 stream, run live/install.sh on a server instead: GitHub-hosted runners are meant for
 # building, testing and publishing the project, so keep these runs occasional.
 
 on:
+  schedule:
+    - cron: "0 12 * * *"    # 17:30 IST
+    - cron: "30 12 * * *"   # backup, skips if today's already ran
   workflow_dispatch:
     inputs:
       hours:
@@ -24,19 +31,34 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   live:
     runs-on: ubuntu-24.04
     timeout-minutes: 350
+    if: github.event_name != 'schedule' || vars.LIVE_AUTO != 'off'
     steps:
+      - name: One stream per day
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TODAY=$(date -u +%Y-%m-%d)
+          N=$(gh api "repos/${{ github.repository }}/actions/workflows/live.yml/runs?created=$TODAY&per_page=20" \
+                --jq "[.workflow_runs[] | select(.id != ${{ github.run_id }})] | length")
+          if [ "$N" != "0" ]; then echo "Today's stream already started ($N run). Skipping."; echo SKIP=1 >> "$GITHUB_ENV"; fi
+
       - uses: actions/checkout@v4
+        if: env.SKIP != '1'
 
       - uses: actions/setup-python@v5
+        if: env.SKIP != '1'
         with:
           python-version: "3.11"
 
       - name: Install
+        if: env.SKIP != '1'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core libgl1 libegl1 libfontconfig1 libx11-6
@@ -46,6 +68,7 @@ jobs:
           python -m grpc_tools.protoc -Ilive --python_out=live/gen --grpc_python_out=live/gen live/stream_list.proto
 
       - name: Go live
+        if: env.SKIP != '1'
         env:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
@@ -53,10 +76,10 @@ jobs:
           YT_CHANNEL_ID: ${{ secrets.YT_CHANNEL_ID }}
           MY_VOICE_KEY: ${{ secrets.MY_VOICE_KEY }}
           YT_STREAM_KEY: ${{ secrets.YT_STREAM_KEY }}
-          LIVE_PRIVACY: ${{ github.event.inputs.privacy }}
+          LIVE_PRIVACY: ${{ github.event.inputs.privacy || 'public' }}
           PYTHONUNBUFFERED: "1"
         run: |
-          H="${{ github.event.inputs.hours }}"
+          H="${{ github.event.inputs.hours || '5.5' }}"
           H=$(python3 -c "import sys;h=float(sys.argv[1] or 3);print(max(0.25,min(h,5.5)))" "$H")
           echo "Live for up to $H h. End the stream in YouTube Studio (or type !stop in chat) to stop earlier."
           LIVE_MAX_HOURS="$H" python live/stream.py
