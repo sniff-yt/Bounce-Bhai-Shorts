@@ -78,6 +78,27 @@ def active_broadcast(yt):
     return items[0] if items else None
 
 
+def reuse_upcoming(yt, stream_id):
+    """An earlier run may have left our broadcast sitting in 'Upcoming' (e.g. it was cancelled before video
+    flowed). Rebind that one to today's stream instead of piling up empty Upcoming posts on the channel."""
+    items = yt.liveBroadcasts().list(part="id,snippet,status,contentDetails", broadcastStatus="upcoming",
+                                     broadcastType="all", maxResults=20).execute().get("items", [])
+    mine = [b for b in items if "Ball Race LIVE" in b["snippet"].get("title", "")]
+    if not mine:
+        return None
+    b = mine[0]
+    if b.get("contentDetails", {}).get("boundStreamId") != stream_id:
+        yt.liveBroadcasts().bind(part="id,contentDetails", id=b["id"], streamId=stream_id).execute()
+        log("reusing upcoming broadcast", b["id"])
+    for extra in mine[1:]:
+        try:
+            yt.liveBroadcasts().delete(id=extra["id"]).execute()
+            log("deleted stale upcoming broadcast", extra["id"])
+        except Exception as e:
+            log("could not delete", extra["id"], str(e)[:120])
+    return b
+
+
 def broadcast_status(yt, broadcast_id):
     """lifeCycleStatus of one broadcast ('live', 'testing', 'complete', 'revoked', ...) or None if it is gone."""
     items = yt.liveBroadcasts().list(part="id,status", id=broadcast_id).execute().get("items", [])

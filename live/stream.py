@@ -520,7 +520,7 @@ def main():
                     if st in (None, "complete", "revoked"):
                         stop(f"broadcast {ours} is {st or 'deleted'} on YouTube")
                 elif stream_id:
-                    b = ytlive.active_broadcast(yt) or ytlive.upcoming_bound(yt, stream_id) \
+                    b = ytlive.active_broadcast(yt) or ytlive.reuse_upcoming(yt, stream_id) \
                         or ytlive.create_broadcast(yt, stream_id)
                     ours = b["id"]
                     log("watching broadcast", ours, "- end it in YouTube Studio to stop everything")
