@@ -366,7 +366,7 @@ def score(c, frames, events, finish):
                    tight=round(tight, 2), clashes=clashes, comeback=comeback)
 
 # ---------------- look: anime / cinematic ----------------
-OUT_FPS = 60              # rendered at 60 fps from half-frame physics samples (not interpolated duplicates)
+OUT_FPS = int(os.environ.get("BB_OUT_FPS", "60"))   # live stream renders at 30; rendered at 60 fps from half-frame physics samples (not interpolated duplicates)
 PAL = [(255, 46, 92), (36, 150, 255), (40, 232, 120)]   # vivid anime palette (RED, BLUE, GREEN)
 IMPACT_MIN = 850          # ball-vs-ball closing speed (px/s) that can earn an anime impact frame
 
@@ -1206,11 +1206,13 @@ if __name__ == "__main__":
     B = render(cfg, c, fr, ev, fin, tmp, workers)
     print(f"rendered {len(B['shots'])} frames @ {OUT_FPS} fps in {time.time() - t_r:.0f}s", flush=True)
     wav = cfg["out"] + ".wav"; audio(ev, fin, B, wav)
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(OUT_FPS), "-i", f"{tmp}/f%05d.jpg", "-i", wav,
-                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "17", "-preset", "medium", "-tune", "animation",
+    subprocess.run(["ffmpeg", "-nostdin", "-y", "-loglevel", "error", "-framerate", str(OUT_FPS), "-i", f"{tmp}/f%05d.jpg", "-i", wav,
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", str(cfg.get("crf", 17)), "-preset", cfg.get("preset", "medium"), "-tune", "animation",
                     "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-shortest", cfg["out"]], check=True)
     if not cfg.get("keep_frames"): subprocess.run(["rm", "-rf", tmp])
     subprocess.run(["rm", "-f", wav])
     json.dump({"seed": seed, **info, "photo": B["photo"], "tie": sum(1 for v in B["places"].values() if v == 1) > 1, "lead_changes": len(B["lead_changes"]), "popups": len(B["pops"]),
-               "fps": OUT_FPS, "frames": len(B["shots"])}, open(cfg["out"] + ".json", "w"))
+               "fps": OUT_FPS, "frames": len(B["shots"]),
+               "winners": [i for i in B["order_final"] if B["places"][i] == 1], "names": NAMES,
+               "race_end_s": round(B["n_end"] / OUT_FPS, 2)}, open(cfg["out"] + ".json", "w"))
     print("done", cfg["out"], "photo" if B["photo"] else "", len(B["lead_changes"]), "lead changes", len(B["pops"]), "pop-ups")

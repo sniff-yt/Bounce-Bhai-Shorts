@@ -111,9 +111,18 @@ def _dh(k):
     return ((c.get("desc_hook") or {}).get(k) or "").strip()
 
 
+LIVE_URL = os.environ.get("BB_LIVE_URL", "https://www.youtube.com/@bouncebhaiofficial/live")
+LIVE = {"hi_roman": f"🔴 24/7 LIVE race: chat mein winner guess karo 👉 {LIVE_URL}",
+        "hi": f"🔴 24/7 लाइव रेस: चैट में विनर गेस करो 👉 {LIVE_URL}",
+        "en": f"🔴 24/7 LIVE race: guess the winner in chat 👉 {LIVE_URL}",
+        "te": f"🔴 24/7 లైవ్ రేస్: చాట్‌లో విజేతను ఊహించండి 👉 {LIVE_URL}"}
+SHOW_LIVE = c.get("format") in ("sim", "race", "multiply") and os.environ.get("BB_LIVE_PROMO", "1") != "0"
+
+
 def desc(k):
     hook = f"{_dh(k)}\n" if _dh(k) else ""
-    return hook + f"{_q(k)}\n{SUB[k]}\n{FOOT[k]}\n{tags_line}"
+    live = f"{LIVE[k]}\n" if SHOW_LIVE else ""
+    return hook + f"{_q(k)}\n{live}{SUB[k]}\n{FOOT[k]}\n{tags_line}"
 
 
 yt_t = c["yt_title"]

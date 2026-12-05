@@ -1,5 +1,4 @@
 out/
-models/blender_cache/
 voice/ref.wav
 *.pyc
 __pycache__/
@@ -15,3 +14,9 @@ mix.wav
 *.tmp
 *.log
 .DS_Store
+
+# Bounce Bhai Live (runtime files)
+live/.env
+live/library/
+live/state/
+live/gen/

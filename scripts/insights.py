@@ -74,15 +74,17 @@ def _score(vs):
 
 
 def promo_due(hours=20):
-    """One Bhai Drive game promo per day (BB_PROMO=0 turns them off)."""
-    if os.environ.get("BB_PROMO", "1") == "0":
+    """Bhai Drive game promo, now OFF by default (BB_PROMO=1 turns the daily promo back on).
+    2026-12-05 stats: 12 promos had a median of 0-1 views vs ~830-1,070 for race/sim/multiply, so the slot goes
+    to ball formats, and a dead promo no longer drags down the channel's recent-Short signal."""
+    if os.environ.get("BB_PROMO", "0") != "1":
         return False
     last = max([_ts(h.get("date")) for h in _load_history() if h.get("format") == "promo" and h.get("video_id")] or [0])
     return time.time() - last > hours * 3600
 
 
-RACE_SHARE = float(os.environ.get("BB_RACE_SHARE", "0.55"))   # 2026-11-15: was 0.85; 22 races in a row (Nov 13-15) fatigued the feed while escapes held ~900-1,150
-MULTIPLY_SHARE = float(os.environ.get("BB_MULTIPLY_SHARE", "0.15"))   # owner 2026-11-03: "if it's good add it to automation"; #1 got 956 (= race median)   # owner (2026-10-28): race Shorts get the most views -> lean in
+RACE_SHARE = float(os.environ.get("BB_RACE_SHARE", "0.5"))   # 2026-12-05: race median 834 vs sim 1,072 -> even split;   # 2026-11-15: was 0.85; 22 races in a row (Nov 13-15) fatigued the feed while escapes held ~900-1,150
+MULTIPLY_SHARE = float(os.environ.get("BB_MULTIPLY_SHARE", "0.25"))   # 2026-12-05: multiply median 1,039 (3 posts) -> more of it;   # owner 2026-11-03: "if it's good add it to automation"; #1 got 956 (= race median)   # owner (2026-10-28): race Shorts get the most views -> lean in
 
 
 ALLOWED_FORMATS = ("race", "sim")   # OWNER'S STRICT RULE (2026-10-25): only ball-race, ball-escape and the daily Bhai Drive game promo. No stories.

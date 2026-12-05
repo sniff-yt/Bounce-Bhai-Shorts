@@ -1,5 +1,5 @@
-"""What the Blender story renderer can show. Shared by scripts/write_story.py (prompt + validation)
-and engine/render_blender.py (builder). Pure Python, no dependencies (runs inside Blender too).
+"""What the story renderer can show. Used by scripts/write_story.py (prompt + validation).
+Pure Python, no dependencies.
 """
 import re
 

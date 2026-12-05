@@ -164,13 +164,12 @@ def scene(s, posted):
             return key
     if "skia" in w: return "skia"
     if "torch" in w or "pip" in w: return "pip"
-    if "blender" in w: return "blender"
     if "apt" in w: return "apt"
     return "start"
 
 
 URL = {"start": f"https://github.com/{REPO}/actions/runs/{RUN}" if RUN else f"https://github.com/{REPO}",
-       "apt": "https://packages.ubuntu.com/noble/ffmpeg", "blender": "https://download.blender.org/release/",
+       "apt": "https://packages.ubuntu.com/noble/ffmpeg",
        "pip": "https://pypi.org/project/chatterbox-tts/", "skia": "https://pypi.org/project/skia-python/"}
 
 
@@ -232,7 +231,7 @@ def main():
             elif t > 30 and now - glance > 30:
                 glance = now
                 peek = {"voice": "files", "animate": "terminal", "polish": "terminal", "apt": "browser", "pip": "browser",
-                        "blender": "browser", "skia": "browser", "start": "browser", "story": "terminal"}.get(sc)
+                        "skia": "browser", "start": "browser", "story": "terminal"}.get(sc)
                 back = {"voice": "voice", "animate": "editor", "polish": "editor", "story": "chat"}.get(sc, "terminal")
                 if peek:
                     focus(peek); time.sleep(5); focus(back)

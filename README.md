@@ -33,6 +33,17 @@ This isn’t just a script that spits out a video. It’s a full Shorts factory:
 
 ---
 
+## 🔴 24/7 Live stream (no GitHub Actions)
+
+Endless vertical ball races on YouTube Live. Chat comments **RED / BLUE / GREEN** before each race,
+right guesses earn points on an on-screen leaderboard. Set it up once on any always-on Linux box:
+
+```bash
+bash live/install.sh
+```
+
+Full details: [`live/README.md`](live/README.md).
+
 ## 🎮 Formats
 
 | Format | Vibe | How it’s made | Notes |
@@ -138,7 +149,7 @@ Configure in **Settings → Secrets and variables → Actions**:
 |---|---|---|
 | `YT_PRIVACY` | Upload privacy mode | `public` (default), `unlisted`, `private` |
 | `BB_DESKTOP` | Enable optional studio desktop step | `1` |
-| `BB_PROMO` | Toggle daily promo selection in insights logic (if used) | `0` to disable |
+| `BB_PROMO` | Daily Bhai Drive promo (off by default since 2026-12-05: promos averaged ~0 views) | `1` to turn back on |
 
 ### 3) Manual run
 
@@ -157,7 +168,7 @@ Configure in **Settings → Secrets and variables → Actions**:
 python -m pip install -r requirements.txt
 ```
 
-`requirements.txt` covers the common race/sim/upload tooling. Some formats/paths may need extra system tools or optional deps (e.g. `ffmpeg`, `blender`, Playwright/Chromium for promo capture, voice/TTS stacks for legacy paths). Check script headers and workflow steps for the exact environment.
+`requirements.txt` covers the common race/sim/upload tooling. Some formats/paths may need extra system tools or optional deps (e.g. `ffmpeg`, Playwright/Chromium for promo capture, voice/TTS stacks for legacy paths). Check script headers and workflow steps for the exact environment.
 
 ### Run locally
 

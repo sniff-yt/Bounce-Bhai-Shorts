@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Bounce Bhai pipeline split into two stages for GitHub Actions:
-#   bash scripts/make_short.sh prepare  -> build story/audio and cache Sketchfab actors in Blender
+#   bash scripts/make_short.sh prepare  -> pick the format and write its plan/config
 #   bash scripts/make_short.sh publish  -> animate/render, compose, and post the Short
 set -Eeuo pipefail
 trap 'echo "::error::Pipeline failed at line $LINENO: $BASH_COMMAND"' ERR
@@ -9,7 +9,7 @@ live() { python scripts/live.py "$@" >/dev/null 2>&1 || true; }   # dashboard li
 
 prepare_models() {
   NAME="short_$(date -u +%Y%m%d_%H%M)"
-  mkdir -p out models/blender_cache
+  mkdir -p out
   printf '%s\n' "$NAME" > out/current_name.txt
   printf 'Preparing %s\n' "$NAME"
 
@@ -50,7 +50,7 @@ prepare_models() {
 animate_and_post() {
   NAME="${NAME:-$(cat out/current_name.txt 2>/dev/null || true)}"
   if [ -z "$NAME" ] || [ ! -f "out/$NAME.json" ]; then
-    echo "No prepared story found. Run the 'Setup the models in Blender' step first." >&2
+    echo "No prepared story found. Run 'bash scripts/make_short.sh prepare' first." >&2
     exit 1
   fi
 
@@ -82,12 +82,8 @@ animate_and_post() {
     echo "::notice title=timing::render sim $((SECONDS - T))s"
   else
   live stage "Animating the cartoon" --pct 40
-  if [ "${BB_ENGINE:-2d}" = "blender" ]; then
-    "${BLENDER:-blender}" -b --factory-startup --python engine/render_blender.py -- "out/$NAME.json"
-  else
-    python engine/render2d.py "out/$NAME.json"     # 2D vector cartoon (default): sharp 1080x1920 @ 30 fps
-  fi
-  echo "::notice title=timing::render ${BB_ENGINE:-2d} $((SECONDS - T))s; $(cat "out/$NAME.mp4.render.json" 2>/dev/null)"
+  python engine/render2d.py "out/$NAME.json"       # Skia 2D vector cartoon (Blender removed 2026-12-05)
+  echo "::notice title=timing::render 2d $((SECONDS - T))s; $(cat "out/$NAME.mp4.render.json" 2>/dev/null)"
   T=$SECONDS
   live stage "Adding captions, music and polish" --pct 86
   python scripts/finish.py "out/$NAME.json"
