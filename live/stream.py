@@ -327,9 +327,40 @@ class Show:
         self.out, self.game, self.factory, self.fake = out, game, factory, fake_chat
         self.recent = []
 
+    def _hold_frames(self):
+        """'Starting soon' card while the very first race renders, so YouTube gets video at once and the
+        broadcast flips from Upcoming to LIVE in about a minute instead of waiting for the render."""
+        from PIL import ImageDraw
+        import overlay
+        img = Image.new("RGB", (W, H), (10, 10, 20))
+        d = ImageDraw.Draw(img)
+        overlay.text(d, (W // 2, H // 2 - 260), "BOUNCE BHAI", 120)
+        overlay.text(d, (W // 2, H // 2 - 80), "LIVE BALL RACES", 90)
+        y = H // 2 + 120
+        for c in overlay.ORDER:
+            overlay.text(d, (W // 2, y), c, 110, fill=overlay.COL[c]); y += 140
+        overlay.text(d, (W // 2, H - 360), "First race loading...", 64)
+        overlay.text(d, (W // 2, H - 260), "Comment your colour!", 64)
+        frame = np.asarray(img)
+        return frame, tick_audio(1.0, beep_every=2.0)
+
     def next_clip(self):
+        hold = None
+        if not self.factory.library() and self.out is not None and not self.fake:
+            hold = self._hold_frames()
         deadline = time.time() + (2 if self.factory.library() else 1800)   # first start waits for the first render
         while time.time() < deadline and not STOP.is_set():
+            if hold is not None:                       # keep YouTube fed: 1 s of the holding card per loop
+                frame, a = hold
+                for ch in audio_chunks(a, FPS):
+                    self.out.push(frame, ch)
+                try:
+                    p = self.factory.fresh.get_nowait()
+                except queue.Empty:
+                    continue
+                if os.path.exists(p) and os.path.exists(p + ".json"):
+                    return p
+                continue
             try:
                 p = self.factory.fresh.get(timeout=1)
                 if os.path.exists(p) and os.path.exists(p + ".json"):
