@@ -78,6 +78,12 @@ def active_broadcast(yt):
     return items[0] if items else None
 
 
+def broadcast_status(yt, broadcast_id):
+    """lifeCycleStatus of one broadcast ('live', 'testing', 'complete', 'revoked', ...) or None if it is gone."""
+    items = yt.liveBroadcasts().list(part="id,status", id=broadcast_id).execute().get("items", [])
+    return items[0]["status"].get("lifeCycleStatus") if items else None
+
+
 def upcoming_bound(yt, stream_id):
     items = yt.liveBroadcasts().list(part="id,snippet,status,contentDetails", broadcastStatus="upcoming",
                                      broadcastType="all", maxResults=20).execute().get("items", [])
@@ -142,9 +148,10 @@ def parse_vote(text):
 class Chat(threading.Thread):
     """Finds the live chat of the running broadcast and hands every text message to on_message(uid, name, text)."""
 
-    def __init__(self, yt, on_message, stream_id=None):
+    def __init__(self, yt, on_message, stream_id=None, on_owner=None):
         super().__init__(daemon=True)
         self.yt, self.on_message, self.stream_id = yt, on_message, stream_id
+        self.on_owner = on_owner      # on_owner(text): messages from the channel owner (e.g. "!stop")
         self.chat_id = None
         self.video_id = None
         self.ok = False
@@ -177,8 +184,11 @@ class Chat(threading.Thread):
                 log("chat error:", type(e).__name__, str(e)[:200])
                 time.sleep(20)
 
-    def _emit(self, uid, name, text):
+    def _emit(self, uid, name, text, owner=False):
         try:
+            if owner and self.on_owner and (text or "").strip().startswith("!"):
+                self.on_owner(text.strip())
+                return
             self.on_message(uid or name, name or "viewer", text or "")
         except Exception as e:
             log("vote handler error:", e)
@@ -204,7 +214,8 @@ class Chat(threading.Thread):
                         for m in resp.items:
                             if m.snippet.type == 1:
                                 self._emit(m.author_details.channel_id, m.author_details.display_name,
-                                           m.snippet.text_message_details.message_text or m.snippet.display_message)
+                                           m.snippet.text_message_details.message_text or m.snippet.display_message,
+                                           owner=m.author_details.is_chat_owner)
                     first = False
                     page = resp.next_page_token or page
                 time.sleep(2)               # server closed the stream (token expiry etc.): resume from page
@@ -220,7 +231,8 @@ class Chat(threading.Thread):
                     sn, au = m.get("snippet", {}), m.get("authorDetails", {})
                     if sn.get("type") == "textMessageEvent":
                         self._emit(au.get("channelId"), au.get("displayName"),
-                                   (sn.get("textMessageDetails") or {}).get("messageText") or sn.get("displayMessage"))
+                                   (sn.get("textMessageDetails") or {}).get("messageText") or sn.get("displayMessage"),
+                                   owner=bool(au.get("isChatOwner")))
             first = False
             page = r.get("nextPageToken")
             if r.get("offlineAt"):

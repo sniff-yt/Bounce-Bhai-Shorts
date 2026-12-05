@@ -1,0 +1,62 @@
+name: Bounce Bhai LIVE (manual)
+
+# Start: Actions tab -> "Bounce Bhai LIVE (manual)" -> Run workflow.  Runs ONCE, never re-triggers itself.
+# Stop:  press END STREAM in YouTube Studio, or type !stop in the live chat (channel owner only).
+#        The job ends cleanly within ~1 minute. Hard cap: the "hours" input (max 5.5, GitHub kills jobs at 6 h).
+# For a true 24/7 stream, run live/install.sh on a server instead: GitHub-hosted runners are meant for
+# building, testing and publishing the project, so keep these runs occasional.
+
+on:
+  workflow_dispatch:
+    inputs:
+      hours:
+        description: 'Stop automatically after this many hours (max 5.5)'
+        required: false
+        default: '3'
+      privacy:
+        description: 'public, unlisted or private'
+        required: false
+        default: 'public'
+
+concurrency:
+  group: bouncebhai-live
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core libgl1 libegl1 libfontconfig1 libx11-6
+          pip install --progress-bar off numpy pillow requests google-api-python-client google-auth \
+            skia-python==144.0.post2 -r live/requirements.txt
+          mkdir -p live/gen
+          python -m grpc_tools.protoc -Ilive --python_out=live/gen --grpc_python_out=live/gen live/stream_list.proto
+
+      - name: Go live
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YT_CHANNEL_ID: ${{ secrets.YT_CHANNEL_ID }}
+          MY_VOICE_KEY: ${{ secrets.MY_VOICE_KEY }}
+          YT_STREAM_KEY: ${{ secrets.YT_STREAM_KEY }}
+          LIVE_PRIVACY: ${{ github.event.inputs.privacy }}
+          PYTHONUNBUFFERED: "1"
+        run: |
+          H="${{ github.event.inputs.hours }}"
+          H=$(python3 -c "import sys;h=float(sys.argv[1] or 3);print(max(0.25,min(h,5.5)))" "$H")
+          echo "Live for up to $H h. End the stream in YouTube Studio (or type !stop in chat) to stop earlier."
+          LIVE_MAX_HOURS="$H" python live/stream.py

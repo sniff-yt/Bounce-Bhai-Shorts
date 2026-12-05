@@ -55,3 +55,18 @@ Rendering is the heavy part (about 2 min of CPU per race on 2 cores). The encode
 | 2 vCPU | `LIVE_HEIGHT=1280`, `LIVE_KBPS=4500` (races replay more often) |
 
 All settings are in `live/.env` (see `live/env.example`).
+
+## Start once, stop from YouTube
+
+- **Stop:** press **END STREAM** in YouTube Studio, or type `!stop` in the live chat from the channel account.
+  The streamer notices within ~1 minute, shuts down cleanly and stays off (it writes `live/state/STOPPED`;
+  the service only restarts after a crash, never after a YouTube stop).
+- **Start again:** server: `rm live/state/STOPPED && sudo systemctl restart bouncebhai-live`.
+  GitHub: Actions → **Bounce Bhai LIVE (manual)** → Run workflow.
+- `LIVE_MAX_HOURS` stops it automatically after N hours (0 = never).
+
+### Running it from GitHub Actions (occasional)
+`.github/workflows/live.yml` is manual only: one click starts one stream, it never re-triggers itself, and it
+stops when you end the stream on YouTube or after the hours you pick (max 5.5; GitHub ends any job at 6 h).
+GitHub's terms say hosted runners are for building, testing and publishing the project, and ban usage that is a
+disproportionate burden, so use this for occasional streams. For a real 24/7 stream use `install.sh` on a server.

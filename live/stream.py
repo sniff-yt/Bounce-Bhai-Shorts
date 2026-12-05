@@ -451,16 +451,55 @@ def main():
     else:
         stream_id, target = ytlive.ensure_stream(yt)
 
-    def keep_broadcast():           # makes sure a public broadcast is bound to our stream and chat is read
-        chat = ytlive.Chat(ytlive.client(), game.on_message)   # own client: httplib2 is not thread-safe
+    stopped_flag = os.path.join(STATE, "STOPPED")
+    if os.path.exists(stopped_flag) and os.environ.get("LIVE_FORCE") != "1":
+        log("stream was stopped from YouTube; delete live/state/STOPPED (or set LIVE_FORCE=1) to go live again")
+        os._exit(0)
+
+    def stop(why):
+        """Clean stop: exit code 0, so the service manager does NOT restart us."""
+        log("STOP:", why)
+        try:
+            os.makedirs(STATE, exist_ok=True)
+            open(stopped_flag, "w").write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {why}\n")
+        except Exception:
+            pass
+        STOP.set()
+        os._exit(0)
+
+    def owner_command(text):
+        if text.lower().split()[0] in ("!stop", "!end", "!band"):
+            stop("owner typed " + text.split()[0] + " in live chat")
+
+    max_h = float(os.environ.get("LIVE_MAX_HOURS", "0") or 0)   # 0 = no limit
+    t0 = time.time()
+
+    def keep_broadcast():
+        """Creates the public broadcast once, reads chat, and watches YouTube: when you press END STREAM in
+        YouTube Studio (or the broadcast is deleted), or type !stop in chat, the whole stream shuts down."""
+        chat = ytlive.Chat(ytlive.client(), game.on_message, on_owner=owner_command)   # own client: httplib2 not thread-safe
         chat.start()
+        ours = None
         while not STOP.is_set():
             try:
-                if stream_id and not ytlive.active_broadcast(yt) and not ytlive.upcoming_bound(yt, stream_id):
-                    ytlive.create_broadcast(yt, stream_id)
+                if max_h and time.time() - t0 > max_h * 3600:
+                    STOP.set(); log("STOP: reached LIVE_MAX_HOURS =", max_h); os._exit(0)
+                if ours:
+                    st = ytlive.broadcast_status(yt, ours)
+                    if st in (None, "complete", "revoked"):
+                        stop(f"broadcast {ours} is {st or 'deleted'} on YouTube")
+                elif stream_id:
+                    b = ytlive.active_broadcast(yt) or ytlive.upcoming_bound(yt, stream_id) \
+                        or ytlive.create_broadcast(yt, stream_id)
+                    ours = b["id"]
+                    log("watching broadcast", ours, "- end it in YouTube Studio to stop everything")
+                else:
+                    b = ytlive.active_broadcast(yt)      # own stream key: watch whatever is live once it starts
+                    if b:
+                        ours = b["id"]
             except Exception as e:
                 log("broadcast check failed:", type(e).__name__, str(e)[:200])
-            STOP.wait(300)
+            STOP.wait(int(os.environ.get("LIVE_WATCH_S", "60")))   # liveBroadcasts.list = 1 unit -> ~1.4k units/day
 
     threading.Thread(target=keep_broadcast, daemon=True).start()
     signal.signal(signal.SIGTERM, lambda *a: (STOP.set(), os._exit(0)))
@@ -470,7 +509,7 @@ def main():
         Show(out, game, factory).run()
     finally:
         STOP.set()
-        os._exit(1)            # service manager restarts us
+        os._exit(1)            # crash -> service manager restarts us (a YouTube stop exits 0 instead)
 
 
 if __name__ == "__main__":

@@ -44,6 +44,7 @@ open(sys.argv[2], "w", encoding="utf-8").writelines(out)
 PY
 fi
 
+rm -f "$ROOT/live/state/STOPPED"
 echo "==> Rendering the first race (takes a few minutes on a small server)"
 ( cd "$ROOT" && timeout 1200 "$ROOT/.venv/bin/python" -c "
 import sys; sys.path.insert(0, 'live'); import stream
@@ -61,7 +62,7 @@ Wants=network-online.target
 User=$(id -un)
 WorkingDirectory=$ROOT
 ExecStart=$ROOT/.venv/bin/python $ROOT/live/stream.py
-Restart=always
+Restart=on-failure
 RestartSec=5
 Nice=-5
 Environment=PYTHONUNBUFFERED=1
@@ -72,13 +73,14 @@ EOF
   $SUDO systemctl daemon-reload
   $SUDO systemctl enable --now bouncebhai-live
   echo
-  echo "LIVE. Logs: journalctl -u bouncebhai-live -f    Stop: sudo systemctl stop bouncebhai-live"
+  echo "LIVE. Logs: journalctl -u bouncebhai-live -f"
+  echo "Stop: press END STREAM in YouTube Studio (or type !stop in chat). Start again: rm live/state/STOPPED; sudo systemctl restart bouncebhai-live"
 else
   echo "==> No systemd (Termux/proot): starting a self-restarting loop in the background"
   cat > "$ROOT/live/run_forever.sh" <<EOF
 #!/usr/bin/env bash
 cd "$ROOT"
-while true; do "$ROOT/.venv/bin/python" live/stream.py >> live/state/live.log 2>&1; sleep 5; done
+while true; do "$ROOT/.venv/bin/python" live/stream.py >> live/state/live.log 2>&1 && break; sleep 5; done   # exit 0 = stopped from YouTube
 EOF
   chmod +x "$ROOT/live/run_forever.sh"; mkdir -p "$ROOT/live/state"
   nohup "$ROOT/live/run_forever.sh" >/dev/null 2>&1 &
