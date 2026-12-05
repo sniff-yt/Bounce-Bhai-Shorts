@@ -370,10 +370,15 @@ class Show:
                     return p
             except queue.Empty:
                 pass
-        lib = [p for p in self.factory.library() if p not in self.recent[-NO_REPEAT:]] or self.factory.library()
+        lib = self.factory.library()
         if not lib:
             raise SystemExit("no races rendered")
-        return random.choice(lib)
+        fresh = [p for p in lib if p not in self.recent[-NO_REPEAT:]]
+        if fresh:
+            return random.choice(fresh)
+        # tiny library (start of a run): play the race seen longest ago, never the one that just played
+        last_seen = {p: max((i for i, r in enumerate(self.recent) if r == p), default=-1) for p in lib}
+        return min(lib, key=lambda p: last_seen[p])
 
     def _fake_votes(self, k):
         if self.fake and random.random() < 0.25:

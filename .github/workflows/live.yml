@@ -89,6 +89,13 @@ jobs:
           YT_STREAM_KEY: ${{ secrets.YT_STREAM_KEY }}
           LIVE_PRIVACY: ${{ github.event.inputs.privacy || 'public' }}
           PYTHONUNBUFFERED: "1"
+          # smooth on a 4-core runner while races render in the background
+          LIVE_HEIGHT: "1280"          # 720x1280 vertical: YouTube still shows it as a Shorts-style live
+          LIVE_KBPS: "4500"
+          LIVE_PRESET: "superfast"
+          BB_OUT_FPS: "30"             # races render at 30 fps (live is 30 fps): ~2x faster -> more variety
+          LIVE_CLIP_PRESET: "ultrafast"
+          LIVE_SEARCH_S: "20"
         run: |
           H="${{ github.event.inputs.hours || '5.5' }}"
           H=$(python3 -c "import sys;h=float(sys.argv[1] or 3);print(max(0.25,min(h,5.5)))" "$H")
