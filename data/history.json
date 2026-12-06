@@ -4586,5 +4586,24 @@
   "teams": null,
   "team_pool": null,
   "race_fallback": null
+ },
+ {
+  "date": "2026-12-06T11:04:58.136573+00:00",
+  "title": "Ball race 20261206_1057",
+  "hook": "KAUN JEETEGA?",
+  "video_id": "c-4uSpWvMro",
+  "seed": 467320,
+  "format": "race",
+  "genre": null,
+  "topic": "ball race",
+  "yt_title": "3 second mein winner guess karo 🏁 | Ball Race #142 #shorts",
+  "series": "BALL RACE #142",
+  "names": null,
+  "variant": "classic",
+  "ab": "race-h0",
+  "race_kind": "fan",
+  "teams": null,
+  "team_pool": null,
+  "race_fallback": null
  }
 ]
