@@ -4644,5 +4644,24 @@
   "teams": null,
   "team_pool": null,
   "race_fallback": null
+ },
+ {
+  "date": "2026-12-07T10:36:40.305297+00:00",
+  "title": "Ball escape 20261207_1033",
+  "hook": "Koi gap nahi... deewar todegi?",
+  "video_id": "J9Bm8FsymnY",
+  "seed": 54645,
+  "format": "sim",
+  "genre": null,
+  "topic": "ball escape",
+  "yt_title": "Koi gap nahi... deewar todegi? 🧱 | Ball Escape #40 #shorts",
+  "series": "BALL ESCAPE #40",
+  "names": null,
+  "variant": "break",
+  "ab": "break-h0",
+  "race_kind": null,
+  "teams": null,
+  "team_pool": null,
+  "race_fallback": null
  }
 ]
