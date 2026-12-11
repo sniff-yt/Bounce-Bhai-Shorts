@@ -4768,5 +4768,24 @@
   "teams": null,
   "team_pool": null,
   "race_fallback": null
+ },
+ {
+  "date": "2026-12-11T04:50:11.669489+00:00",
+  "title": "Ball escape 20261211_0448",
+  "hook": "Sirf 1 gap... bahar nikal paayegi?",
+  "video_id": "teBkROiLZwA",
+  "seed": 29029,
+  "format": "sim",
+  "genre": null,
+  "topic": "ball escape",
+  "yt_title": "Sirf 1 gap... bahar nikal paayegi? 🔴 | Ball Escape #43 #shorts",
+  "series": "BALL ESCAPE #43",
+  "names": null,
+  "variant": "gap",
+  "ab": "sim-h3",
+  "race_kind": null,
+  "teams": null,
+  "team_pool": null,
+  "race_fallback": null
  }
 ]
