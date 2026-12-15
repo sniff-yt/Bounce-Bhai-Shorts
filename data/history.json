@@ -4844,5 +4844,24 @@
   "teams": null,
   "team_pool": null,
   "race_fallback": null
+ },
+ {
+  "date": "2026-12-15T05:34:12.939303+00:00",
+  "title": "Ball race 20261215_0527",
+  "hook": "JELLY RACE!",
+  "video_id": "Ka752OxH7Rw",
+  "seed": 440069,
+  "format": "race",
+  "genre": null,
+  "topic": "ball race",
+  "yt_title": "99% log galat guess karte hain 😳🏁 | Ball Race #147 #shorts",
+  "series": "BALL RACE #147",
+  "names": null,
+  "variant": "jelly",
+  "ab": "race-h2",
+  "race_kind": "fan",
+  "teams": null,
+  "team_pool": null,
+  "race_fallback": null
  }
 ]
