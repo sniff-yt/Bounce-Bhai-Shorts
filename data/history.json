@@ -4863,5 +4863,24 @@
   "teams": null,
   "team_pool": null,
   "race_fallback": null
+ },
+ {
+  "date": "2026-12-16T01:38:55.854622+00:00",
+  "title": "Ball escape 20261216_0136",
+  "hook": "Is gap se bach paayegi ya nahi?",
+  "video_id": "LW2ggbfeiXw",
+  "seed": 45567,
+  "format": "sim",
+  "genre": null,
+  "topic": "ball escape",
+  "yt_title": "Is gap se bach paayegi ya nahi? 😱 | Ball Escape #45 #shorts",
+  "series": "BALL ESCAPE #45",
+  "names": null,
+  "variant": "gap",
+  "ab": "sim-h2",
+  "race_kind": null,
+  "teams": null,
+  "team_pool": null,
+  "race_fallback": null
  }
 ]
