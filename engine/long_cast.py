@@ -95,6 +95,7 @@ def make_look(spec, seed):
     if costume == "lungi":
         look["lungi_check"] = _pick(rng, [rgb("2f6fd6"), rgb("2f9e57"), rgb("d9343b"), rgb("7b4fcf")])
         look["vest"] = rng.random() < 0.45
+    look["phase"] = rng.random() * 6.28   # secondary-motion phase (cloth / hair sway)
     return look
 
 
@@ -436,11 +437,17 @@ def draw_character(cv, look, P, t=0.0):
                                                  [C((255, 246, 220), 46), C((255, 246, 220), 0), C((30, 20, 60), 0), C((30, 20, 60), 62)],
                                                  [0.0, 0.42, 0.6, 1.0]))
     cv.drawRect(bounds, lit)
-    rim = skia.Paint(AntiAlias=True, BlendMode=skia.BlendMode.kSrcATop)
-    rim.setShader(skia.GradientShader.MakeLinear([skia.Point(-150 * f, 0), skia.Point(-60 * f, 0)],
-                                                 [C((255, 240, 200), 40), C((255, 240, 200), 0)]))
-    cv.drawRect(bounds, rim)
     cv.restore()
+    cv.restore()
+
+
+def _rim(cv, path, col=(255, 238, 200), a=120, off=6.0):
+    """Rim light on a shape: a light band hugging its upper-back edge (its outline shifted toward the front-bottom,
+    stroked 2*off wide and clipped to the shape). Cheap: one clipped stroke, no layer filters."""
+    cv.save()
+    cv.clipPath(path, doAntiAlias=True)
+    cv.translate(-off, off * 0.8)
+    cv.drawPath(path, stroke(col, off * 2, a=a))
     cv.restore()
 
 
@@ -612,7 +619,8 @@ def _body(cv, look, P, t):
     hem_w = waist + (36 if long_top else 8) + belly * 18
     if cos == "frock":
         hem_w = waist + 60
-    bw = belly * 26
+    bw = belly * 26 + 1.5 * P.get("breath", 0.0)   # breathing: the chest / belly swell a touch
+    sh_x = sh_x * (1 + 0.008 * P.get("breath", 0.0))
     torso = skia.Path()
     torso.moveTo(-sh_x, sh_y + 18)
     torso.quadTo(-sh_x - 4, sh_y - 6, -sh_x + 30, sh_y - 8)
@@ -638,20 +646,30 @@ def _body(cv, look, P, t):
         drape.close()
         col = main if cos != "pavadai" else rgb("f4f1e8")
         fill_ink(cv, drape, col)
+        _rim(cv, drape, mix(col, (255, 240, 205), 0.6), 100, 5.0)
         cv.save(); cv.clipPath(drape, doAntiAlias=True)
         for k in range(3):
             cv.drawPath(poly([(-sh_x + 20 + k * 14, sh_y), (waist - 20 + k * 12, hip_y + 20)], close=False),
                         stroke(shade(col, 0.8), 3))
         cv.restore()
         cv.drawPath(poly([(-sh_x + 50, sh_y - 8), (waist + 8, hip_y - 2)], close=False), stroke(look["second"], 8))
-        if cos == "saree":
-            pal = poly([(-sh_x - 6, sh_y - 4), (-sh_x - 30, sh_y + 160), (-sh_x + 6, sh_y + 170), (-sh_x + 20, sh_y + 10)])
+        if cos == "saree":   # the pallu hangs off the back shoulder and sways a little (secondary motion)
+            sw_ = 7 * math.sin(t * 1.7 + look.get("phase", 0.0)) + 3 * P.get("breath", 0.0)
+            pal = poly([(-sh_x - 6, sh_y - 4), (-sh_x - 30 + sw_, sh_y + 160), (-sh_x + 6 + sw_, sh_y + 170), (-sh_x + 20, sh_y + 10)])
             fill_ink(cv, pal, shade(col, 0.92), w=4)
-            cv.drawPath(poly([(-sh_x - 30, sh_y + 150), (-sh_x + 6, sh_y + 160)], close=False), stroke(sec, 9))
+            cv.drawPath(poly([(-sh_x - 30 + sw_, sh_y + 150), (-sh_x + 6 + sw_, sh_y + 160)], close=False), stroke(sec, 9))
     else:
         fill_ink(cv, torso, top_col)
         cv.save(); cv.clipPath(torso, doAntiAlias=True)
-        cv.drawPath(oval(waist + 44, (sh_y + hem) / 2, 60, 220), paint(shade(top_col, 0.8), 140))
+        fold = skia.Paint(AntiAlias=True)   # cloth turning away from the light: a soft side gradient, not a flat oval
+        fold.setShader(skia.GradientShader.MakeLinear([skia.Point(-sh_x, 0), skia.Point(sh_x + 10, 0)],
+                                                      [C(shade(top_col, 1.08), 0), C(shade(top_col, 1.0), 0),
+                                                       C(shade(top_col, 0.72), 150)], [0.0, 0.55, 1.0]))
+        cv.drawRect(skia.Rect.MakeLTRB(-sh_x - 40, sh_y - 30, sh_x + 40, hem + 30), fold)
+        _soft(cv, 0, sh_y - 10, 70, shade(top_col, 0.55), 90)                  # under the chin / collar
+        for k in (-1, 1):                                                       # soft fabric creases at the waist
+            q = skia.Path(); q.moveTo(k * waist * 0.7, hip_y - 60); q.quadTo(k * waist * 0.35, hip_y - 20, k * waist * 0.55, hip_y + 4)
+            cv.drawPath(q, stroke(shade(top_col, 0.78), 3, a=150))
         if cos == "royal":
             for k in range(6):
                 cv.drawCircle(0, sh_y + 30 + k * 40, 7, paint(look["second"]))
@@ -664,6 +682,7 @@ def _body(cv, look, P, t):
         if cos == "lungi" and look.get("vest"):
             cv.drawPath(oval(0, sh_y - 6, 40, 40), paint(skin))
         cv.restore()
+        _rim(cv, torso, mix(top_col, (255, 240, 205), 0.6), 110, 5.0)
         cv.drawPath(torso, stroke(INK, 5))
         if cos in ("kurta", "kurta_kid", "salwar", "shirt", "dhoti", "royal") or (cos == "lungi" and not look.get("vest")):
             cv.drawPath(poly([(0, sh_y - 6), (0, sh_y + (80 if cos != "shirt" else hip_y - sh_y))], close=False),
@@ -687,6 +706,7 @@ def _body(cv, look, P, t):
     head_r = d["head_r"]
     neck_top = R["neck_top"]
     cv.drawPath(rrect(-21, neck_top - 10, 21, sh_y + 6, 10), paint(shade(skin, 0.86)))
+    _soft(cv, 0, neck_top - 4, 34, shade(skin, 0.6), 120)   # the head's shadow on the neck
     hc_y = R["head_local"][1]
     cv.save()
     cv.translate(0, neck_top)
@@ -702,6 +722,14 @@ def _body(cv, look, P, t):
     P["_rig"] = R
 
 
+def _soft(cv, x, y, rad, col, a):
+    """A soft radial light / shadow blob (a, 0-255, at the centre, fading to nothing)."""
+    g = skia.Paint(AntiAlias=True)
+    g.setShader(skia.GradientShader.MakeRadial(skia.Point(x, y), max(1.0, rad), [C(col, int(a)), C(col, int(a * 0.45)), C(col, 0)],
+                                               [0.0, 0.5, 1.0]))
+    cv.drawCircle(x, y, rad, g)
+
+
 def draw_head(cv, look, P, cx, cy, r, t=0.0):
     skin, hairc = look["skin"], look["hair_col"]
     turn = P.get("head_turn", 0.0) * 16
@@ -714,9 +742,13 @@ def draw_head(cv, look, P, cx, cy, r, t=0.0):
     if hs in ("plait", "two_plaits") and not look.get("ghoonghat"):
         sides = (1,) if hs == "plait" else (-1, 1)
         for sd in sides:
+            sw_ = math.sin(t * 2.1 + sd) * r * 0.025   # plaits swing a little, more toward the tip
             for k in range(5):
-                fill_ink(cv, oval(cx + sd * r * 0.92, cy + r * (0.3 + k * 0.3), r * 0.17, r * 0.19), hairc, w=4)
-            cv.drawCircle(cx + sd * r * 0.92, cy + r * 1.75, r * 0.1, paint(rgb("d9343b")))
+                fill_ink(cv, oval(cx + sd * r * 0.92 + sw_ * k, cy + r * (0.3 + k * 0.3), r * 0.17, r * 0.19), hairc, w=4)
+                cv.drawPath(poly([(cx + sd * r * 0.92 + sw_ * k - r * 0.1, cy + r * (0.24 + k * 0.3)),
+                                  (cx + sd * r * 0.92 + sw_ * k + r * 0.08, cy + r * (0.36 + k * 0.3))], close=False),
+                            stroke(mix(hairc, (255, 255, 255), 0.35), 2.5, a=120))
+            cv.drawCircle(cx + sd * r * 0.92 + sw_ * 5, cy + r * 1.75, r * 0.1, paint(rgb("d9343b")))
     for sd in (-1, 1):
         fill_ink(cv, oval(cx + sd * r * 0.98 + turn * 0.3, cy + r * 0.08, r * 0.16, r * 0.23), shade(skin, 0.95), w=4.5)
         if look.get("earrings"):
@@ -731,7 +763,15 @@ def draw_head(cv, look, P, cx, cy, r, t=0.0):
     fskin = mix(skin, (225, 70, 60), min(0.55, red * 0.55))
     fill_ink(cv, face, fskin, w=5)
     cv.save(); cv.clipPath(face, doAntiAlias=True)
-    cv.drawPath(oval(cx - r * 0.95 + turn * 0.4, cy + r * 0.3, r * 0.42, r * 1.1), paint(shade(fskin, 0.9), 130))
+    _soft(cv, cx + r * 0.95 + turn * 0.2, cy + r * 0.55, r * 1.05, shade(fskin, 0.72), 120)     # core shadow (far / low)
+    _soft(cv, cx - r * 0.35 + turn * 0.5, cy - r * 0.45, r * 0.75, mix(fskin, (255, 244, 225), 0.6), 95)   # key light
+    _soft(cv, cx + turn * 0.4, cy + r * 1.25, r * 0.7, shade(fskin, 0.7), 90)                    # under the chin
+    if look["hair"] != "bald_ring" or look.get("headwear", "none") != "none" or look.get("ghoonghat"):
+        _soft(cv, cx + turn * 0.6, cy - r * 1.05, r * 0.95, shade(fskin, 0.62), 70)              # hairline shadow
+    _soft(cv, cx + r * 0.22 + turn * 1.1, cy + r * 0.28, r * 0.12, (255, 250, 240), 70)          # nose-tip shine
+    cv.restore()
+    _rim(cv, face, mix(fskin, (255, 240, 205), 0.7), 140, r * 0.05)
+    cv.save(); cv.clipPath(face, doAntiAlias=True)
     if look["old"]:
         for k in range(2):
             cv.drawPath(poly([(cx - r * 0.3 + turn, cy - r * (0.62 + k * 0.12)), (cx + r * 0.3 + turn, cy - r * (0.62 + k * 0.12))],
@@ -761,12 +801,16 @@ def draw_head(cv, look, P, cx, cy, r, t=0.0):
             lid = skia.Path()
             if he > 0.5:   # ^ ^ laughing eyes
                 lid.moveTo(ex - ew, ey + eh * 0.2); lid.quadTo(ex, ey - eh * 0.9, ex + ew, ey + eh * 0.2)
-            else:
+            else:   # closed: a relaxed lid curve with a hint of lid colour above it
+                cv.drawPath(oval(ex, ey - eh * 0.1, ew * 1.02, eh * 0.45), paint(shade(fskin, 0.9)))
                 lid.moveTo(ex - ew, ey + eh * 0.1); lid.quadTo(ex, ey + eh * 0.55, ex + ew, ey + eh * 0.1)
             cv.drawPath(lid, stroke(INK, 6))
             continue
         eye = oval(ex, ey, ew, max(4, eh))
-        cv.drawPath(eye, paint((255, 255, 255)))
+        wp = skia.Paint(AntiAlias=True)
+        wp.setShader(skia.GradientShader.MakeLinear([skia.Point(ex, ey - eh), skia.Point(ex, ey + eh)],
+                                                    [C((214, 210, 226)), C((255, 255, 255)), C((246, 244, 248))], [0.0, 0.45, 1.0]))
+        cv.drawPath(eye, wp)
         cv.save(); cv.clipPath(eye, doAntiAlias=True)
         ix, iy = ex + gx * ew * 0.45, ey + gy * eh * 0.35 + eh * 0.06
         pr = ew * (0.78 if eo < 1.2 else 0.56)
@@ -776,22 +820,31 @@ def draw_head(cv, look, P, cx, cy, r, t=0.0):
                                                     [C(mix(ic, (255, 220, 160), 0.35)), C(ic), C(shade(ic, 0.55))], [0.0, 0.6, 1.0]))
         cv.drawCircle(ix, iy, pr, ip)
         cv.drawCircle(ix, iy, pr, stroke(shade(ic, 0.4), 2.5))
+        cv.drawCircle(ix, iy, pr * 0.78, stroke(mix(ic, (255, 230, 170), 0.5), max(1.5, pr * 0.08), a=110))   # iris ring
         cv.drawCircle(ix, iy, pr * 0.5, paint((12, 10, 12)))
         cv.drawCircle(ix - pr * 0.36, iy - pr * 0.4, pr * 0.3, paint((255, 255, 255)))
         cv.drawCircle(ix + pr * 0.34, iy + pr * 0.32, pr * 0.13, paint((255, 255, 255), 220))
         # upper-lid shadow on the eyeball (depth)
         cv.drawPath(oval(ex, ey - eh * 0.95, ew * 1.1, eh * 0.38), paint((120, 90, 110), 60))
         lidc = max(blink, sly * 0.55)
-        if lidc > 0:
-            cv.drawRect(skia.Rect.MakeLTRB(ex - ew - 2, ey - eh - 2, ex + ew + 2, ey - eh + 2 * eh * lidc), paint(fskin))
-            cv.drawPath(poly([(ex - ew, ey - eh + 2 * eh * lidc), (ex + ew, ey - eh + 2 * eh * lidc)], close=False),
-                        stroke(INK, 4))
+        if lidc > 0.02:   # upper lid slides down as a curve (rounder while open, flatter as it closes)
+            ly = ey - eh + 2 * eh * lidc
+            bow = eh * 0.35 * (1 - lidc)
+            lp = skia.Path()
+            lp.moveTo(ex - ew - 3, ey - eh - 3); lp.lineTo(ex + ew + 3, ey - eh - 3); lp.lineTo(ex + ew + 3, ly)
+            lp.quadTo(ex, ly + bow * 2, ex - ew - 3, ly); lp.close()
+            cv.drawPath(lp, paint(shade(fskin, 0.94)))
+            e2 = skia.Path(); e2.moveTo(ex + ew + 3, ly); e2.quadTo(ex, ly + bow * 2, ex - ew - 3, ly)
+            cv.drawPath(e2, stroke(INK, 4.5))
         cv.restore()
         cv.drawPath(eye, stroke(INK, 3.5))
         # a bold upper lid line (reads at any size) + lashes for women and girls
         lid = skia.Path()
         lid.addArc(skia.Rect.MakeLTRB(ex - ew * 1.04, ey - eh * 1.02, ex + ew * 1.04, ey + eh * 1.02), 192, 156)
         cv.drawPath(lid, stroke(INK, 7.5 if look["female"] else 6.0))
+        low = skia.Path()   # soft lower lid
+        low.addArc(skia.Rect.MakeLTRB(ex - ew * 0.95, ey - eh * 1.08, ex + ew * 0.95, ey + eh * 1.08), 35, 110)
+        cv.drawPath(low, stroke(shade(skin, 0.6), 2.5, a=150))
         if look["female"]:
             for k_, (ax_, ln_) in enumerate(((0.62, 1.0), (0.92, 0.85))):
                 lash = skia.Path()
@@ -945,7 +998,10 @@ def draw_viseme_mouth(cv, v, fx, my, r, smile=0.3):
     p.cubicTo(fx + mw - hx * (1 - ro) * 0.3, my - lift + cvy + mh * 0.5, fx + hx * 1.1, bot, fx, bot)
     p.cubicTo(fx - hx * 1.1, bot, fx - mw + hx * (1 - ro) * 0.3, my - lift + cvy + mh * 0.5, fx - mw, my - lift)
     p.close()
-    cv.drawPath(p, paint(MOUTH_IN))
+    cv.drawPath(p, stroke(LIP, 7 + 3 * ro, a=200))   # lip band around the opening (rounder lips read fuller)
+    ip = skia.Paint(AntiAlias=True)
+    ip.setShader(skia.GradientShader.MakeRadial(skia.Point(fx, (top + bot) / 2), max(4.0, mw), [C(rgb("3a1218")), C(MOUTH_IN)], [0.0, 1.0]))
+    cv.drawPath(p, ip)
     cv.save(); cv.clipPath(p, doAntiAlias=True)
     h = bot - top
     if v["tongue"] > 0.05:
@@ -962,6 +1018,8 @@ def draw_viseme_mouth(cv, v, fx, my, r, smile=0.3):
         cv.drawRect(skia.Rect.MakeLTRB(fx - mw, bot - th, fx + mw, bot + r * 0.05), paint((244, 244, 240)))
     cv.restore()
     cv.drawPath(p, stroke(INK, 4))
+    ll = skia.Path(); ll.moveTo(fx - mw * 0.35, bot + r * 0.045); ll.quadTo(fx, bot + r * 0.07, fx + mw * 0.35, bot + r * 0.045)
+    cv.drawPath(ll, stroke((255, 220, 210), 2.5, a=120))   # lower-lip shine
     if v["bite"] > 0.3:   # f / v: lower lip tucked under the top teeth
         q = skia.Path(); q.moveTo(fx - mw * 0.8, bot - h * 0.1); q.quadTo(fx, bot + r * 0.06, fx + mw * 0.8, bot - h * 0.1)
         cv.drawPath(q, stroke(LIP, 7, a=int(230 * min(1, v["bite"]))))
@@ -1025,7 +1083,16 @@ def draw_hair_front(cv, look, cx, cy, r, turn):
             for sd in (-1, 1):
                 fill_ink(cv, smooth_closed([(cx + sd * r * 1.06, cy - r * 0.4), (cx + sd * r * 1.12, cy + r * 0.62),
                                             (cx + sd * r * 0.7, cy + r * 0.58), (cx + sd * r * 0.78, cy - r * 0.55)]), hc, w=4)
-        cv.drawPath(oval(cx - r * 0.35, cy - r * 0.98, r * 0.28, r * 0.08), paint((255, 255, 255), 50))
+        cv.save(); cv.clipPath(top, doAntiAlias=True)
+        sh = skia.Path()
+        sh.addArc(skia.Rect.MakeLTRB(cx - r * 0.95 + t, cy - r * 1.32, cx + r * 0.75 + t, cy - r * 0.32), 200, 70)
+        cv.drawPath(sh, stroke(mix(hc, (255, 255, 255), 0.55), r * 0.09, a=95))
+        for k in range(3):   # strand lines
+            q = skia.Path()
+            q.moveTo(cx - r * (0.2 - k * 0.32) + t, cy - r * 1.2)
+            q.quadTo(cx - r * (0.45 - k * 0.3) + t, cy - r * 0.9, cx - r * (0.75 - k * 0.38) + t, cy - r * 0.62)
+            cv.drawPath(q, stroke(shade(hc, 0.6), 2.5, a=110))
+        cv.restore()
     if hw == "pagdi":
         p = skia.Path()
         p.moveTo(cx - r * 1.1, cy - r * 0.45)

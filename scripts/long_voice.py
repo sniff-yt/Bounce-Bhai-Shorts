@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
-"""Voice a long-form story and build the timeline. Primary: Gemini TTS voice acting (scripts/gemini_tts.py: one
-distinct prebuilt voice per character, per-line emotion style prompts, Whisper-checked words, Whisper word timestamps
-for lip-sync). Fallback for lines Gemini could not do: free Microsoft neural voices (edge-tts).
+"""Voice a long-form story and build the timeline. KEYLESS: free Microsoft neural voices (edge-tts, native
+te-IN / hi-IN / en-IN voices + multilingual voices that pass a local Whisper check), acted per line with SSML-style
+prosody (rate / pitch / volume from the line's emotion and punctuation), a distinct voice per character (voice +
+pitch / rate / formant styling), per-line loudness normalisation and a light room reverb on dialogue (narrator dry).
+Word timings come from edge-tts word boundaries (local faster-whisper fills in when a line has none).
+(Gemini TTS was removed 2026-12: keyed, free quota ran out mid-episode; see scripts/gemini_tts.py history.)
 
 usage: python scripts/long_voice.py out/long_x.json
 Adds to every line: audio (wav path), start, end, words [[t0, t1, word] ...] (absolute seconds), voice.
@@ -10,7 +13,7 @@ Adds to every scene: start, end. Adds story["duration"], story["speech_wav"], st
 Each character gets a fixed voice + pitch/rate offset (by type and order) so they sound distinct; the narrator is
 a calm, slightly slower voice. Word-boundary timings drive the lip-sync and subtitle timing.
 """
-import asyncio, json, os, re, subprocess, sys, threading, time, wave
+import asyncio, json, os, re, subprocess, sys, time, wave
 
 import numpy as np
 
@@ -23,7 +26,7 @@ VOICES = {   # (female, male) native voices
     "en": ("en-IN-NeerjaNeural", "en-IN-PrabhatNeural"),
 }
 # extra voices for supporting characters: Microsoft multilingual neural voices read Telugu / Hindi text natively.
-# They are only used after a speech-recognition check (Groq Whisper) shows they are understood about as well as the
+# They are only used after a speech-recognition check (local faster-whisper) shows they are understood about as well as the
 # native voice (see check_extra_voices), so a voice that mangles the language never reaches an episode.
 EXTRA = {
     "f": ["fr-FR-VivienneMultilingualNeural", "en-US-AvaMultilingualNeural", "en-US-EmmaMultilingualNeural",
@@ -59,14 +62,8 @@ def _norm(s):
 
 
 def _transcribe(path, lang):
-    import requests
-    key = os.environ.get("GROQ_API_KEY")
-    r = requests.post("https://api.groq.com/openai/v1/audio/transcriptions", headers={"Authorization": f"Bearer {key}"},
-                      files={"file": (os.path.basename(path), open(path, "rb"), "audio/mpeg")},
-                      data={"model": "whisper-large-v3", "language": lang, "response_format": "json", "temperature": "0"},
-                      timeout=60)
-    r.raise_for_status()
-    return r.json().get("text", "")
+    import local_asr as LA
+    return LA.transcribe(path, lang)[0]
 
 
 async def _synth_plain(text, voice, path):
@@ -83,24 +80,37 @@ async def _synth_plain(text, voice, path):
 
 async def check_extra_voices(lang, workdir):
     """Keep the extra voices whose speech Whisper understands nearly as well as the native voice's."""
-    import difflib
     if os.environ.get("BB_EXTRA_VOICES", "1") == "0":
         return {"f": [], "m": []}
     pool = EXTRA_EN if lang == "en" else EXTRA
     if lang == "en":
         return pool   # Indian-English expressive variant needs no check
-    if not os.environ.get("GROQ_API_KEY"):
-        print("::notice title=voices::no GROQ_API_KEY for the speech check; using native voices only", flush=True)
-        return {"f": [], "m": []}
     text = CHECK_TEXT[lang]
     fem, mal = VOICES[lang]
-    scores = {}
-    for v in [fem, mal] + pool["f"] + pool["m"]:
-        p = os.path.join(workdir, f"check_{v}.mp3")
+    import local_asr as LA
+    # verdicts are cached per voice for 14 days (the workflow caches BB_WHISPER_CACHE), so most runs skip the check
+    cpath = os.path.join(os.environ.get("BB_WHISPER_CACHE", os.path.expanduser("~/.cache/bb-whisper")), "voice_check.json")
+    try:
+        cache = json.load(open(cpath))
+    except Exception:
+        cache = {}
+    mname = os.environ.get("BB_WHISPER_MODEL", "small")
+    key = lambda v: f"{lang}|{v}|{mname}"
+    fresh = lambda v: key(v) in cache and time.time() - cache[key(v)][1] < 14 * 86400
+    scores = {v: cache[key(v)][0] for v in [fem, mal] + pool["f"] + pool["m"] if fresh(v)}
+    todo = [v for v in [fem, mal] + pool["f"] + pool["m"] if v not in scores]
+    paths = {v: os.path.join(workdir, f"check_{v}.mp3") for v in todo}
+    got = await asyncio.gather(*[_synth_plain(text, v, paths[v]) for v in todo], return_exceptions=True)
+    for v, g in zip(todo, got):
+        p = paths[v]
         try:
-            await _synth_plain(text, v, p)
+            if isinstance(g, Exception):
+                raise g
             heard = await asyncio.to_thread(_transcribe, p, lang)
-            scores[v] = difflib.SequenceMatcher(None, _norm(text), _norm(heard)).ratio()
+            scores[v] = LA.similarity(text, heard)
+            cache[key(v)] = [round(scores[v], 3), time.time()]
+            os.makedirs(os.path.dirname(cpath), exist_ok=True)
+            json.dump(cache, open(cpath, "w"))
         except Exception as e:
             print(f"voice check {v}: {type(e).__name__} {str(e)[:120]}", flush=True)
         finally:
@@ -153,6 +163,33 @@ def assign_voices(story, extra=None):
     return out
 
 
+# SSML-style acting per line: (rate %, pitch Hz, volume %) on top of the character's own voice styling
+EMO_PROS = {"happy": (5, 6, 4), "laugh": (6, 9, 6), "excited": (9, 10, 8), "proud": (-2, 3, 5), "greedy": (-4, -3, 2),
+            "angry": (7, -4, 12), "shout": (8, 2, 15), "sad": (-12, -7, -8), "cry": (-14, 4, -4), "scared": (10, 8, -4),
+            "worried": (-4, 2, -3), "surprised": (6, 14, 8), "shocked": (2, 12, 8), "ashamed": (-10, -6, -10),
+            "think": (-8, -2, -6), "calm": (-3, 0, 0), "whisper": (-8, -4, -25), "sly": (-6, -4, -4)}
+
+
+def line_prosody(v, ln):
+    """The voice settings for one line: the character's base + the line's emotion + punctuation (questions lift,
+    exclamations push). Clamped so a voice never sounds broken."""
+    dr, dp, dv = EMO_PROS.get(ln.get("emotion") or "", (0, 0, 0))
+    act = ln.get("action") or ""
+    if act in ("shout", "scold", "stomp"):
+        dv += 6
+    if act in ("sneak", "whisper"):
+        dv -= 15
+    t = (ln.get("text") or "").rstrip()
+    if t.endswith("?"):
+        dp += 4
+    elif t.endswith("!"):
+        dr, dv = dr + 3, dv + 4
+    if ln.get("speaker", "narrator") == "narrator":   # the narrator tells, it does not act: a third of the colour
+        dr, dp, dv = int(dr / 3), int(dp / 3), int(dv / 3)
+    return {"voice": v["voice"], "rate": max(-30, min(30, v["rate"] + dr)), "pitch": max(-40, min(40, v["pitch"] + dp)),
+            "volume": max(-40, min(20, dv)), "formant": v.get("formant", 1.0)}
+
+
 async def _tts(text, v, path, sem):
     """edge-tts with patient retries (run 41851447734 lost one line to a transient failure after 5 quick tries).
     After 4 failures the line is retried with plain prosody; if it still fails, None (the caller drops the line)."""
@@ -161,8 +198,11 @@ async def _tts(text, v, path, sem):
     async with sem:
         for attempt in range(8):
             try:
-                rate, pitch = (f"{v['rate']:+d}%", f"{v['pitch']:+d}Hz") if attempt < 4 else ("+0%", "+0Hz")
-                c = edge_tts.Communicate(text, v["voice"], rate=rate, pitch=pitch, boundary="WordBoundary")
+                if attempt < 4:
+                    rate, pitch, vol = f"{v['rate']:+d}%", f"{v['pitch']:+d}Hz", f"{v.get('volume', 0):+d}%"
+                else:
+                    rate, pitch, vol = "+0%", "+0Hz", "+0%"
+                c = edge_tts.Communicate(text, v["voice"], rate=rate, pitch=pitch, volume=vol, boundary="WordBoundary")
                 words, audio = [], bytearray()
                 async for ch in c.stream():
                     if ch["type"] == "audio":
@@ -181,13 +221,28 @@ async def _tts(text, v, path, sem):
     return None
 
 
-def decode(path, formant=1.0):
+ROOM = "aecho=0.85:0.6:23|41|67:0.10|0.06|0.035"   # small room: three faint early reflections (dialogue only)
+
+
+def decode(path, formant=1.0, reverb=False):
     af = []
     if abs(formant - 1.0) > 0.005:   # shift resonances (and pitch) by `formant`, keep the duration
-        af = ["-af", f"aresample={SR},asetrate={SR * formant:.0f},aresample={SR},atempo={1 / formant:.5f}"]
+        af.append(f"aresample={SR},asetrate={SR * formant:.0f},aresample={SR},atempo={1 / formant:.5f}")
+    if reverb and os.environ.get("BB_ROOM", "1") == "1":
+        af.append(ROOM)
+    af = ["-af", ",".join(af)] if af else []
     raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, *af, "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
                          capture_output=True, check=True).stdout
     return np.frombuffer(raw, np.float32).copy()
+
+
+def speech_loudnorm(path):
+    """EBU R128 normalise the whole speech bus (-18 LUFS, -2 dBTP; the mixer lays music and SFX under it)."""
+    tmp = path[:-4] + "_ln.wav"
+    r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", path, "-af", "loudnorm=I=-18:TP=-2:LRA=9", "-ar", str(SR),
+                        "-ac", "1", "-c:a", "pcm_s16le", tmp], capture_output=True)
+    if r.returncode == 0 and os.path.getsize(tmp) > 1000:
+        os.replace(tmp, path)
 
 
 def trim(a, thr=0.008):
@@ -297,151 +352,6 @@ def cap_length(story):
     return dropped
 
 
-def gemini_pass(story, base, jobs_spec):
-    """Voice every line with Gemini TTS. jobs_spec: [(ln, p)]. Returns {id(ln): (wav24k_path, words_rel, model, sim)}
-    for the lines that passed the Whisper word check."""
-    import concurrent.futures as cf
-    import gemini_tts as GT
-    lang = story.get("lang", "te")
-    key = os.environ.get("GEMINI_API_KEY", "")
-    gkey = os.environ.get("GROQ_API_KEY", "")
-    gv = GT.assign(story)
-    story["voices_gemini"] = {k: {kk: vv for kk, vv in v.items()} for k, v in gv.items()}
-    G = GT.Gemini(key, base + "_ttscache")
-    wl = threading.Lock()
-    last_w = [0.0]
-    stats = {"ok": 0, "retry": 0, "fail": 0, "models": {}}
-
-    def whisper(path):
-        if not gkey:
-            return None, []
-        with wl:   # Groq free tier: ~20 requests / min for whisper-large-v3
-            d = last_w[0] + 3.1 - time.time()
-            if d > 0:
-                time.sleep(d)
-            last_w[0] = time.time()
-        return GT.whisper_words(path, lang, gkey)
-
-    def one(ln, p):
-        sp = ln.get("speaker", "narrator")
-        v = gv.get(sp) or gv["narrator"]
-        text = ln["text"]
-        best = None
-        tries = 0
-        k0 = home.get(sp, 0)
-        for model in GT.MODELS[k0:] + GT.MODELS[:k0]:
-            if model in G.dead:
-                continue
-            for plain in (False, True):
-                try:
-                    pcm = G.synth(model, v["gemini"], GT.style_prompt(v, ln, lang, plain), text)
-                except Exception as e:
-                    print(f"gemini {model} {os.path.basename(p)}: {str(e)[:140]}", flush=True)
-                    break
-                tries += 1
-                wp = p + f"_g{tries}.wav"
-                GT.write_pcm_wav(wp, pcm)
-                heard, ww = whisper(wp)
-                sim = GT.similarity(heard, text) if heard is not None else 0.7
-                # long extra speech (the model read the notes aloud) shows up as too much audio for the words
-                dur = len(pcm) / 2 / GT.SR_G
-                cps = len(GT._norm(text)) / max(0.3, dur)
-                if cps < 3.0:
-                    sim = min(sim, 0.5)
-                cand = (sim, model, wp, ww, dur)
-                if best is None or cand[0] > best[0]:
-                    best = cand
-                if sim >= 0.8:
-                    break
-                stats["retry"] += 1
-            if best and best[0] >= 0.8:
-                break
-        if best is None or best[0] < 0.55:
-            stats["fail"] += 1
-            return None
-        stats["ok"] += 1
-        stats["models"][best[1]] = stats["models"].get(best[1], 0) + 1
-        return best
-
-    # each character's home model (busiest characters on different models, so the per-minute quotas add up)
-    cnt = {}
-    for ln, p in jobs_spec:
-        cnt[ln.get("speaker", "narrator")] = cnt.get(ln.get("speaker", "narrator"), 0) + 1
-    home = {c: k % max(1, min(3, len(GT.MODELS))) for k, c in enumerate(sorted(cnt, key=lambda c: -cnt[c]))}
-    out = {}
-    t0 = time.time()
-
-    def take(group):
-        """Several lines of one character in one scene, in ONE request (quota), cut at the pauses; lines whose words
-        do not check out are left for the per-line pass."""
-        sp = group[0][0].get("speaker", "narrator")
-        v = gv.get(sp) or gv["narrator"]
-        texts = [ln["text"] for ln, p in group]
-        k0 = home.get(sp, 0)
-        for model in GT.MODELS[k0:] + GT.MODELS[:k0]:
-            if model in G.dead:
-                continue
-            try:
-                pcm = G.synth(model, v["gemini"], GT.group_notes(v, [ln for ln, p in group], lang), "\n\n".join(texts))
-            except Exception as e:
-                print(f"gemini take {model} {sp}: {str(e)[:140]}", flush=True)
-                continue
-            wp = group[0][1] + "_take.wav"
-            GT.write_pcm_wav(wp, pcm)
-            heard, ww = whisper(wp)
-            if not ww:
-                return {}
-            a = np.frombuffer(pcm, np.int16).astype(np.float32) / 32768
-            parts = GT.split_take(texts, ww, a, GT.SR_G)
-            if not parts:
-                return {}
-            got = {}
-            for (ln, p), (s0, s1, rel, sim) in zip(group, parts):
-                if sim < 0.78 or (s1 - s0) < 0.4 * GT.SR_G:
-                    continue
-                piece = (a[s0:s1] * 32767).astype(np.int16).tobytes()
-                pp = p + "_g0.wav"
-                GT.write_pcm_wav(pp, piece)
-                c0 = s0 / GT.SR_G
-                pw = [[w0 - c0, w1 - c0, w] for w0, w1, w in ww if s0 / GT.SR_G <= (w0 + w1) / 2 < s1 / GT.SR_G]
-                got[id(ln)] = (sim, model, pp, pw, (s1 - s0) / GT.SR_G)
-            stats["take_ok"] = stats.get("take_ok", 0) + len(got)
-            return got
-        return {}
-
-    groups = []
-    if os.environ.get("BB_TTS_BATCH", "1") == "1":
-        by = {}
-        for ln, p in jobs_spec:
-            si = int(os.path.basename(p)[1:3])
-            by.setdefault((si, ln.get("speaker", "narrator")), []).append((ln, p))
-        for key_, items in by.items():
-            for k in range(0, len(items), 4):
-                if len(items[k:k + 4]) >= 2:
-                    groups.append(items[k:k + 4])
-    with cf.ThreadPoolExecutor(int(os.environ.get("BB_TTS_WORKERS", "4"))) as ex:
-        for res in ex.map(take, groups):
-            out.update(res)
-    print(f"gemini takes: {len(groups)} requests voiced {len(out)} lines in {time.time() - t0:.0f}s", flush=True)
-    with cf.ThreadPoolExecutor(int(os.environ.get("BB_TTS_WORKERS", "4"))) as ex:
-        futs = {ex.submit(one, ln, p): (ln, p) for ln, p in jobs_spec if id(ln) not in out}
-        for f in cf.as_completed(futs):
-            ln, p = futs[f]
-            try:
-                r = f.result()
-            except Exception as e:
-                print(f"gemini line failed: {e}", flush=True)
-                r = None
-            if r:
-                out[id(ln)] = r
-    sims = [r[0] for r in out.values()]
-    stats["ok"] += stats.get("take_ok", 0)
-    print(f"::notice title=gemini tts::{stats['ok']}/{len(jobs_spec)} lines (in takes {stats.get('take_ok', 0)}) in {time.time() - t0:.0f}s, models {stats['models']}, "
-          f"retries {stats['retry']}, failed {stats['fail']} (edge-tts for those), whisper word match median "
-          f"{(sorted(sims)[len(sims) // 2] if sims else 0):.2f}, calls {G.calls}", flush=True)
-    return out, gv
-
-
 def loud_norm(a, target_rms=0.085, peak=0.95):
     r = float(np.sqrt((a ** 2).mean())) or 1e-4
     a = a * (target_rms / r)
@@ -452,12 +362,11 @@ def loud_norm(a, target_rms=0.085, peak=0.95):
 
 
 async def main_async(path):
-    import gemini_tts as GT
     story = json.load(open(path, encoding="utf-8"))
     base = path[:-5]
+    lang = story.get("lang", "hi")
     os.makedirs(base + "_vo", exist_ok=True)
-    use_gem = bool(os.environ.get("GEMINI_API_KEY")) and os.environ.get("BB_TTS", "gemini") == "gemini"
-    extra = await check_extra_voices(story.get("lang", "hi"), base + "_vo") if not use_gem else {"f": [], "m": []}
+    extra = await check_extra_voices(lang, base + "_vo")
     voices = assign_voices(story, extra)
     story["voices"] = voices
     spec = []
@@ -468,80 +377,43 @@ async def main_async(path):
             p = f"{base}_vo/s{si:02d}_l{li:02d}"
             ln["audio"] = p + ".wav"
             spec.append((ln, p))
-    gem, gv = ({}, {})
-    if use_gem:
-        gem, gv = await asyncio.to_thread(gemini_pass, story, base, spec)
-        # free-tier quota (owner chose free, 2026-11-05): if Gemini could not voice >=75 % of the lines, voice the
-        # WHOLE episode with edge-tts so every character keeps one consistent voice (no mid-episode voice switching)
-        if spec and len(gem) / len(spec) < float(os.environ.get("BB_GEMINI_MIN", "0.75")):
-            print(f"::notice title=voices::Gemini voiced only {len(gem)}/{len(spec)} lines (free quota) - using edge-tts for all lines", flush=True)
-            gem, gv = {}, {}
-    # ---- edge-tts for whatever Gemini did not voice
-    jobs, sem = [], asyncio.Semaphore(4)
+    jobs, sem = [], asyncio.Semaphore(int(os.environ.get("BB_TTS_WORKERS", "4")))
     for ln, p in spec:
-        if id(ln) in gem:
-            continue
         sp = ln.get("speaker", "narrator")
         v = voices.get(sp) or voices["narrator"]
-        ln["voice"] = f"edge {v['voice']} {v['pitch']:+d}Hz {v['rate']:+d}% f{v.get('formant', 1.0)}"
-        jobs.append((ln, p, _tts(ln["text"], v, p, sem), v.get("formant", 1.0)))
+        pv = line_prosody(v, ln)
+        ln["voice"] = f"edge {pv['voice']} {pv['pitch']:+d}Hz {pv['rate']:+d}% {pv['volume']:+d}% f{v.get('formant', 1.0)}"
+        jobs.append((ln, p, _tts(ln["text"], pv, p, sem), v.get("formant", 1.0), sp != "narrator"))
     t0 = time.time()
     res = await asyncio.gather(*[j[2] for j in jobs])
-    jobs = [(ln, p, f) for ln, p, _, f in jobs]
-    if jobs:
-        print(f"edge-tts: {len(jobs)} lines in {time.time() - t0:.0f}s", flush=True)
-    failed = [ln for (ln, p, _f), words in zip(jobs, res) if words is None]
+    jobs = [(ln, p, f, rv) for ln, p, _, f, rv in jobs]
+    print(f"edge-tts: {len(jobs)} lines in {time.time() - t0:.0f}s", flush=True)
+    failed = [ln for (ln, p, _f, _r), words in zip(jobs, res) if words is None]
     if len(failed) > max(3, len(spec) // 20):
         raise SystemExit(f"TTS failed for {len(failed)} of {len(spec)} lines")
     for sc in story["scenes"]:
         sc["lines"] = [ln for ln in sc["lines"] if not any(ln is f for f in failed)]
-    for (ln, p, fm), words in zip(jobs, res):
+    n_asr = 0
+    for (ln, p, fm, rv), words in zip(jobs, res):
         if words is None:
             continue
-        a = decode(p + ".mp3", fm)
+        a = decode(p + ".mp3", fm, reverb=rv)
         a, off = trim(a)
         a = loud_norm(a)
         write_wav(p + ".wav", a)
         os.remove(p + ".mp3")
         ln["dur"] = len(a) / SR
+        if len(words) < max(1, len(ln["text"].split()) // 2):   # no usable boundaries: local Whisper word timings
+            try:
+                import local_asr as LA
+                words = LA.script_words(ln["text"], p + ".wav", lang)
+                off = 0.0
+                n_asr += 1
+            except Exception as e:
+                print(f"whisper word timing failed for {os.path.basename(p)}: {e}", flush=True)
         ln["words_rel"] = [[max(0, w0 - off), max(0, w1 - off), w] for w0, w1, w in words]
-    # ---- Gemini lines: formant (children up), trim, loudness, script words aligned to Whisper's timings
-    by_char = {}
-    for ln, p in spec:
-        if id(ln) in gem:
-            by_char.setdefault(ln.get("speaker", "narrator"), []).append((ln, p))
-    for sp, items in by_char.items():
-        v = gv.get(sp) or gv["narrator"]
-        fm = v.get("formant", 1.0)
-        kid = v.get("kind") in ("boy", "girl")
-        for rnd in range(3):
-            f0s, done = [], []
-            for ln, p in items:
-                sim, model, wp, ww, dur = gem[id(ln)]
-                a = decode(wp, fm)
-                a, off = trim(a)
-                f0s.append(GT.f0_median(a, SR))
-                done.append((ln, p, a, off, sim, model, ww))
-            f0 = float(np.median([x for x in f0s if x > 0])) if any(x > 0 for x in f0s) else 0.0
-            if kid and 0 < f0 < GT.F0_MIN_KID and fm < 1.25 and rnd < 2:
-                fm = min(1.25, fm * GT.F0_MIN_KID / f0 * 1.02)   # not child-like enough yet: raise the voice
-                continue
-            break
-        v["formant"] = round(fm, 3)
-        v["f0_median"] = round(f0)
-        for ln, p, a, off, sim, model, ww in done:
-            a = loud_norm(a)
-            write_wav(p + ".wav", a)
-            env = GT.env100(a, SR)
-            words = GT.align(ln["text"], [[w0 - off, w1 - off, w] for w0, w1, w in ww], len(a) / SR, env)
-            ln["dur"] = len(a) / SR
-            ln["words_rel"] = [[max(0.0, w0), max(0.0, w1), w] for w0, w1, w in words]
-            ln["voice"] = f"gemini {model.replace('gemini-', '')} {v['gemini']} f{fm:.2f}"
-            ln["tts_match"] = round(sim, 2)
-    if gv:
-        story["voices_gemini"] = gv
-        print("::notice title=voices::" + ", ".join(f"{k}={v['gemini']}(f{v['formant']}, {v.get('f0_median', '?')}Hz)"
-                                                   for k, v in gv.items()), flush=True)
+    if n_asr:
+        print(f"::notice title=word timings::{n_asr} lines had no TTS word boundaries; local Whisper timed them", flush=True)
     nr = mark_reactions(story)
     print(f"reaction beats: {nr}", flush=True)
     cut = cap_length(story)
@@ -577,9 +449,10 @@ async def main_async(path):
         buf[i:i + len(a)] += a[:len(buf) - i]
     story["speech_wav"] = base + "_speech.wav"
     write_wav(story["speech_wav"], buf)
+    speech_loudnorm(story["speech_wav"])
     json.dump(story, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    used = sorted({ln.get("voice", "").split(" ")[0] for sc in story["scenes"] for ln in sc["lines"]})
-    print(f"::notice title=timeline::engines {used}; duration {story['duration'] / 60:.1f} min", flush=True)
+    used = sorted({ln.get("voice", "").split(" ")[1] for sc in story["scenes"] for ln in sc["lines"] if ln.get("voice")})
+    print(f"::notice title=timeline::voices {used}; duration {story['duration'] / 60:.1f} min", flush=True)
 
 
 def main(path):

@@ -993,6 +993,33 @@ def subtitle_chunks(ln, maxc):
     return res
 
 
+def token_times(ln):
+    """(t0, t1) for every whitespace token of a line: TTS word boundaries when they cover the line (mapped by index,
+    the TTS can split / merge a word), else the line's span shared by token length."""
+    toks = ln["text"].split()
+    words = ln.get("words") or []
+    n = len(toks)
+    ls, le = ln["start"], ln["end"]
+    if words and len(words) >= n * 0.6:
+        out = []
+        for j in range(n):
+            a = words[min(len(words) - 1, int(j * len(words) / n))][0]
+            b = words[min(len(words) - 1, max(0, int((j + 1) * len(words) / n) - 1))][1]
+            out.append((a, max(b, a + 0.08)))
+        return out
+    tot = sum(len(x) + 1 for x in toks) or 1
+    out, t = [], ls
+    for x in toks:
+        d = (le - ls) * (len(x) + 1) / tot
+        out.append((t, t + d)); t += d
+    return out
+
+
+SPEAKER_COLS = [(196, 52, 70), (40, 110, 190), (36, 140, 96), (150, 70, 170), (210, 120, 30), (30, 140, 150)]
+SUB_MAXW = 1580          # caption text width limit (title-safe: 1920 * 0.9 minus the box padding)
+SUB_BOTTOM = 64          # caption box bottom margin (action-safe, above YouTube's progress bar)
+
+
 # ============================================================================================ renderer
 class Renderer:
     def __init__(self, story, subs=True):
@@ -1015,8 +1042,14 @@ class Renderer:
         maxc = 80 if self.lang != "en" else 88   # two balanced lines of ~40 characters
         for sc in self.scenes:
             for ln in sc["lines"]:
+                tt = token_times(ln)
+                j = 0
                 for a, b, s in subtitle_chunks(ln, maxc):
-                    self.subchunks.append((a, b, s, ln.get("speaker")))
+                    n = len(s.split())
+                    self.subchunks.append((a, b, s, ln.get("speaker"), tt[j:j + n]))
+                    j += n
+        self.subchunk_t = [c[0] for c in self.subchunks]
+        self._sublru = {}
         self._vig = None
         # viseme lip-sync timeline per line (edge-tts word boundaries split into aksharas / letters)
         self.vis = {}
@@ -1867,11 +1900,9 @@ class Renderer:
         # subtitles
         moral_on = msc is not None and t >= msc["lines"][-1]["start"] - 0.2
         if self.subs and not (es and t >= es[0]) and not moral_on:
-            for k, (a_, b_, s, sp) in enumerate(self.subchunks):
-                if a_ <= t < b_:
-                    im = self._cached(("sub", k), lambda s=s, sp=sp: self._subtitle(s, sp))
-                    self._blit(cv, im, (W - im.width()) / 2, H - im.height() - 36, 1.0)
-                    break
+            k = bisect.bisect_right(self.subchunk_t, t) - 1
+            if k >= 0 and self.subchunks[k][0] <= t < self.subchunks[k][1]:
+                self._draw_caption(cv, k, t)
         wm = self._cached("wm", lambda: _rgba_to_skimage(text_card("Bounce Bhai", "en", 30, 600, fill=(255, 255, 255),
                                                                    stroke_col=(40, 30, 60), sw=4)))
         self._blit(cv, wm, 18, 14, 0.75)
@@ -1894,13 +1925,102 @@ class Renderer:
         cv.drawImage(im, x, y, skia.SamplingOptions(skia.FilterMode.kLinear), p)
 
     def _subtitle(self, s, sp):
+        """Caption layout for one chunk: a rounded dark box (max 2 lines, shrinks the font rather than wrap to a 3rd),
+        a speaker chip on its top-left edge, the words in white (base image) and in highlight yellow (hi image, drawn
+        clipped to the current word), and each word's rectangle in image coordinates for the karaoke highlight."""
         name = self.names.get(sp) if sp and sp != "narrator" else None
-        card = text_card(two_lines(s, 40 if self.lang != "en" else 46), self.lang, 48, 1500, sw=6, name=name)
-        bg = Image.new("RGBA", card.size, (0, 0, 0, 0))
-        d = ImageDraw.Draw(bg)
-        d.rounded_rectangle([0, 0, card.width - 1, card.height - 1], radius=26, fill=(10, 8, 20, 120))
-        bg.alpha_composite(card)
-        return bg
+        text = two_lines(s, 40 if self.lang != "en" else 46)
+        rows = text.split("\n")[:2]
+        if len(text.split("\n")) > 2:
+            rows = [rows[0], " ".join(text.split("\n")[1:])]
+        d = ImageDraw.Draw(Image.new("RGBA", (10, 10)))
+        size = 50
+        while True:
+            fnt = font(self.lang, size)
+            widths = [d.textlength(r, font=fnt) for r in rows]
+            if max(widths) <= SUB_MAXW or size <= 32:
+                break
+            size -= 2
+        sw = max(3, size // 14)
+        px, py = 38, 16
+        chip_h, nw = 0, 0
+        if name:
+            nf = font(self.lang, 30)
+            na, nd = nf.getmetrics()
+            nw = d.textlength(name, font=nf)
+            chip_h = na + nd + 8
+        top = chip_h // 2 + 2 if name else 0      # the chip sits half over the box's top edge
+        inner = chip_h // 2 if name else 0         # ... so the text starts below it
+        # rows placed by their INK boxes (Telugu / Devanagari marks reach far above / below the font metrics)
+        bbs = [d.textbbox((0, 0), r, font=fnt, stroke_width=sw) for r in rows]
+        y_top = min(bb[1] for bb in bbs)
+        lh = int(max(bb[3] - bb[1] for bb in bbs) * 0.98)
+        ink_h = (len(rows) - 1) * lh + bbs[-1][3] - y_top
+        bw = int(max(widths) + 2 * px)
+        bh = int(inner + py + ink_h + py)
+        iw = max(bw, int(nw + 60)) + 8
+        ih = bh + top + 8
+        base = Image.new("RGBA", (iw, ih), (0, 0, 0, 0))
+        hi = Image.new("RGBA", (iw, ih), (0, 0, 0, 0))
+        bx = (iw - bw) // 2
+        sh = Image.new("RGBA", (iw, ih), (0, 0, 0, 0))   # soft drop shadow, then the box
+        ImageDraw.Draw(sh).rounded_rectangle([bx + 2, top + 6, bx + bw - 2, top + bh + 4], radius=30, fill=(0, 0, 0, 90))
+        base.alpha_composite(sh.filter(ImageFilter.GaussianBlur(5)))
+        db = ImageDraw.Draw(base)
+        db.rounded_rectangle([bx, top, bx + bw - 1, top + bh - 1], radius=28, fill=(14, 12, 30, 178),
+                             outline=(255, 255, 255, 46), width=2)
+        dh = ImageDraw.Draw(hi)
+        rects = []
+        y = top + inner + py - y_top
+        for r, rw, bb in zip(rows, widths, bbs):
+            x0 = bx + (bw - rw) / 2
+            toks = r.split(" ")
+            for i, tk in enumerate(toks):
+                xa = x0 + (d.textlength(" ".join(toks[:i]) + " ", font=fnt) if i else 0)
+                tw = d.textlength(tk, font=fnt)
+                rects.append((xa - 8, y + y_top - 4, xa + tw + 8, y + y_top + lh + 2))
+            db.text((x0, y), r, font=fnt, fill=(255, 255, 255, 255), stroke_width=sw, stroke_fill=(10, 6, 24, 255))
+            dh.text((x0, y), r, font=fnt, fill=(255, 212, 60, 255), stroke_width=sw, stroke_fill=(60, 24, 0, 255))
+            y += lh
+        if name:
+            cx = bx + 26
+            col = SPEAKER_COLS[sum(map(ord, sp)) % len(SPEAKER_COLS)]
+            db.rounded_rectangle([cx, 0, cx + nw + 32, chip_h], radius=chip_h // 2, fill=col + (240,),
+                                 outline=(255, 255, 255, 200), width=2)
+            nb = d.textbbox((0, 0), name, font=nf)
+            db.text((cx + 16 - nb[0], chip_h / 2 - (nb[1] + nb[3]) / 2), name, font=nf, fill=(255, 255, 255, 255),
+                    stroke_width=2, stroke_fill=(30, 20, 40, 255))
+        return {"base": _rgba_to_skimage(base), "hi": _rgba_to_skimage(hi), "rects": rects, "w": iw, "h": ih}
+
+    def _draw_caption(self, cv, k, t):
+        a_, b_, s, sp, tt = self.subchunks[k]
+        L = self._sublru.get(k)
+        if L is None:
+            if len(self._sublru) > 6:          # a worker walks forward in time: keep only the newest few chunks
+                self._sublru.pop(next(iter(self._sublru)))
+            L = self._sublru[k] = self._subtitle(s, sp)
+        x, y = (W - L["w"]) / 2, H - L["h"] - SUB_BOTTOM
+        prev_end = self.subchunks[k - 1][1] if k > 0 else -9
+        al = 1.0 if a_ - prev_end < 0.05 else min(1.0, (t - a_) / 0.12)   # fade in only after a pause
+        self._blit(cv, L["base"], x, y + 8 * (1 - al), al)
+        # karaoke: the word being said now (or the last one said, through the pauses)
+        j = -1
+        for i, (w0, w1) in enumerate(tt):
+            if w0 <= t + 0.03:
+                j = i
+        if j < 0 or j >= len(L["rects"]):
+            return
+        x0, y0, x1, y1 = L["rects"][j]
+        w0, w1 = tt[j]
+        pop = ease(min(1.0, (t - w0) / 0.1))
+        pad = 3 * (1 - pop)
+        r = skia.RRect.MakeRectXY(skia.Rect.MakeLTRB(x + x0 - pad, y + y0 - pad, x + x1 + pad, y + y1 + pad), 14, 14)
+        pp = skia.Paint(AntiAlias=True, Color=skia.Color4f(1.0, 0.78, 0.2, 0.22 * al))
+        cv.drawRRect(r, pp)
+        cv.save()
+        cv.clipRect(skia.Rect.MakeLTRB(x + x0, y + y0 - 12, x + x1, y + y1 + 14))
+        self._blit(cv, L["hi"], x, y, al)
+        cv.restore()
 
     def _banner(self, text, size):
         card = text_card(text, self.lang, size, 1500, fill=(255, 245, 210), stroke_col=(90, 20, 10), sw=7, black=True)

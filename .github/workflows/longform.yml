@@ -95,8 +95,24 @@ jobs:
       - name: Python packages
         if: steps.guard.outputs.go == '1'
         run: |
-          pip install --progress-bar off numpy pillow requests edge-tts google-api-python-client google-auth skia-python==144.0.post2
+          pip install --progress-bar off numpy pillow requests edge-tts faster-whisper google-api-python-client google-auth skia-python==144.0.post2
           python -c "from PIL import features; print('raqm', features.check('raqm'))"
+          echo "WHISPER_WEEK=$(date -u +%G-%V)" >> "$GITHUB_ENV"
+
+      # local speech recognition (faster-whisper "small", int8 CPU) for captions timing fallback + the voice / ASR
+      # checks: keyless. Weights + the per-voice check verdicts live in ~/.cache/bb-whisper (weekly cache key so the
+      # 14-day voice verdicts refresh; the model itself is ~0.5 GB and downloads in seconds on a miss)
+      - name: Whisper model cache
+        if: steps.guard.outputs.go == '1'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/bb-whisper
+          key: bb-whisper-small-${{ env.WHISPER_WEEK }}
+          restore-keys: bb-whisper-small-
+
+      - name: Whisper model warm-up
+        if: steps.guard.outputs.go == '1'
+        run: python -c "import sys; sys.path.insert(0, 'scripts'); import local_asr; local_asr.model(); print('whisper ready')"
 
       # Local text LLM (no API keys): llama.cpp + Gemma 3 12B it Q4_K_M (~7.3 GB), cached across runs
       - name: Restore the local LLM (cache)
