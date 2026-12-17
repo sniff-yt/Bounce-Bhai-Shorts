@@ -58,6 +58,7 @@ def videos(include_long=False):
         h = by_id.get(v["id"], {})
         fmt = h.get("format") or ("long_story" if v.get("long") or re.search(r"moral story|kahani|\| bounce bhai$", v["title"], re.I) else
                                   "multiply" if re.search(r"multiply|\+1 ball|500 ball", v["title"], re.I) else "promo" if re.search(r"bhai drive|parking|game", v["title"], re.I) else
+                                  "elim" if re.search(r"elimination|last ball out|kaun bachega", v["title"], re.I) else
                                   "race" if re.search(r"kaun jeetega|race|winner|🏁|🟢", v["title"], re.I) else
                                   "sim" if re.search(r"gap|nikal|escape|bahar|🔴", v["title"], re.I) else "story")
         age_h = (time.time() - _ts(v.get("published"))) / 3600
@@ -87,7 +88,8 @@ RACE_SHARE = float(os.environ.get("BB_RACE_SHARE", "0.5"))   # 2026-12-05: race 
 MULTIPLY_SHARE = float(os.environ.get("BB_MULTIPLY_SHARE", "0.25"))   # 2026-12-05: multiply median 1,039 (3 posts) -> more of it;   # owner 2026-11-03: "if it's good add it to automation"; #1 got 956 (= race median)   # owner (2026-10-28): race Shorts get the most views -> lean in
 
 
-ALLOWED_FORMATS = ("race", "sim")   # OWNER'S STRICT RULE (2026-10-25): only ball-race, ball-escape and the daily Bhai Drive game promo. No stories.
+ELIM_SHARE = float(os.environ.get("BB_ELIM_SHARE", "0.3"))   # 2026-12-17: new 3D Godot elimination race; its slot comes out of race + multiply proportionally, sim keeps its share
+ALLOWED_FORMATS = ("race", "sim", "elim")   # OWNER'S STRICT RULE (2026-10-25): only ball-race, ball-escape and the daily Bhai Drive game promo. No stories.
 
 
 def pick_format(rng=random):
@@ -106,9 +108,14 @@ def pick_format(rng=random):
     if rn >= 5 and sn >= 5 and ss > rs + 0.7:   # escapes clearly winning lately (~2x views): rebalance, still keep races
         share = 0.5
     r = rng.random()
-    if r < MULTIPLY_SHARE:
+    if r < ELIM_SHARE:
+        return "elim"
+    sim_p = (1 - MULTIPLY_SHARE) * (1 - share)
+    k = max(0.0, 1 - ELIM_SHARE - sim_p) / max(1e-9, 1 - sim_p)   # shrink race + multiply to make room for elim
+    mult_p, race_p = MULTIPLY_SHARE * k, (1 - MULTIPLY_SHARE) * share * k
+    if r < ELIM_SHARE + mult_p:
         return "multiply"
-    return "race" if rng.random() < share else "sim"
+    return "race" if r < ELIM_SHARE + mult_p + race_p else "sim"
 
 
 def _ts_pub(v):
@@ -165,7 +172,7 @@ if __name__ == "__main__":
         print(pick_format())
     else:
         vs = videos()
-        for f in ("story", "sim", "race", "multiply"):
+        for f in ("story", "sim", "race", "multiply", "elim"):
             s, n = _score([v for v in vs if v["format"] == f])
             print(f"{f}: score {s:.2f} from {n} videos")
         print(prompt_block())

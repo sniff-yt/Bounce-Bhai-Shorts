@@ -52,6 +52,7 @@ RESULT_S = float(os.environ.get("LIVE_RESULT_S", "6"))
 LIB = os.environ.get("LIVE_LIBRARY") or os.path.join(HERE, "library")
 STATE = os.path.join(HERE, "state")
 LIB_MAX = int(os.environ.get("LIVE_LIBRARY_MAX", "40"))
+ELIM_SHARE = float(os.environ.get("LIVE_ELIM_SHARE", "0.3"))   # share of library races rendered as 3D Godot elimination races
 MIN_READY = int(os.environ.get("LIVE_MIN_READY", "5"))   # races rendered before we go live
 NO_REPEAT = int(os.environ.get("LIVE_NO_REPEAT", "8"))
 STOP = threading.Event()
@@ -88,6 +89,10 @@ class Factory(threading.Thread):
     def render_one(self):
         name = time.strftime("race_%Y%m%d_%H%M%S")
         out = os.path.join(LIB, name + ".mp4")
+        if random.random() < ELIM_SHARE:      # 3D Godot elimination race (3 balls: votes stay RED / BLUE / GREEN)
+            p = self._render_elim(out, name)
+            if p:
+                return p
         cfg = {"out": out, "seed": random.randint(1, 10 ** 7), "tries": int(os.environ.get("LIVE_TRIES", "80")),
                "budget": int(os.environ.get("LIVE_SEARCH_S", "40")), "min_search": 15,
                "hook": "KAUN JEETEGA?", "hook_sub": "Comment your colour!", "cta": "Next race: comment karo!",
@@ -103,6 +108,34 @@ class Factory(threading.Thread):
             log("race render failed:", (r.stderr or r.stdout)[-400:])
             return None
         log(f"new race {name} in {time.time() - t:.0f}s")
+        return out
+
+    def _render_elim(self, out, name):
+        """Elimination race (engine/elim_race.py, Godot 4 on software GL). None on any failure -> classic race."""
+        cfg = {"out": out, "seed": random.randint(1, 10 ** 7), "n_balls": 3, "names": list(COLOURS),
+               "hook": "KAUN BAHAR HOGA?", "hook_sub": "Last ball har lap OUT!", "cta": "Next race: comment karo!",
+               "preset": os.environ.get("LIVE_CLIP_PRESET", "veryfast"), "crf": 18,
+               "s3d": float(os.environ.get("LIVE_ELIM_S3D", "0.5")), "render_timeout": 1500}
+        cpath = out + ".cfg.json"
+        json.dump(cfg, open(cpath, "w"))
+        t = time.time()
+        try:
+            r = subprocess.run(["nice", "-n", "15", sys.executable, os.path.join(ROOT, "engine", "elim_race.py"), cpath],
+                               cwd=ROOT, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=1800)
+            ok = r.returncode == 0 and os.path.exists(out + ".json")
+            err = (r.stderr or r.stdout)[-400:]
+        except Exception as e:
+            ok, err = False, str(e)
+        finally:
+            if os.path.exists(cpath):
+                os.remove(cpath)
+        if not ok:
+            log("elim render failed (falling back to classic race):", err)
+            for f in (out, out + ".json"):
+                if os.path.exists(f):
+                    os.remove(f)
+            return None
+        log(f"new elimination race {name} in {time.time() - t:.0f}s")
         return out
 
     def run(self):

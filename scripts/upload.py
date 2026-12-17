@@ -88,6 +88,11 @@ if c.get("format") in ("sim", "race", "multiply"):
             "hi": "कोड से बना फिज़िक्स सिमुलेशन। असली फिज़िक्स, कोई AI नहीं।",
             "en": "Physics simulation made with code. Real physics, no AI.",
             "te": "కోడ్‌తో తయారైన ఫిజిక్స్ సిమ్యులేషన్. నిజమైన ఫిజిక్స్, AI లేదు."}
+if c.get("format") == "elim":
+    FOOT = {"hi_roman": "3D physics race, code se banaya (Godot engine). Koi AI nahi.",
+            "hi": "कोड से बनी 3D फिज़िक्स रेस (Godot इंजन)। कोई AI नहीं।",
+            "en": "3D physics race made with code (Godot engine). No AI.",
+            "te": "కోడ్‌తో తయారైన 3D ఫిజిక్స్ రేస్ (Godot ఇంజిన్). AI లేదు."}
 if c.get("format") == "promo":
     FOOT = {"hi_roman": "Bhai Drive: Bounce Bhai ka apna FREE car parking game. Android + browser, offline, no ads.",
             "hi": "भाई ड्राइव: बाउंस भाई का अपना फ्री कार पार्किंग गेम। एंड्रॉइड + ब्राउज़र, ऑफलाइन, कोई ऐड नहीं।",
@@ -116,7 +121,7 @@ LIVE = {"hi_roman": f"🔴 24/7 LIVE race: chat mein winner guess karo 👉 {LIV
         "hi": f"🔴 24/7 लाइव रेस: चैट में विनर गेस करो 👉 {LIVE_URL}",
         "en": f"🔴 24/7 LIVE race: guess the winner in chat 👉 {LIVE_URL}",
         "te": f"🔴 24/7 లైవ్ రేస్: చాట్‌లో విజేతను ఊహించండి 👉 {LIVE_URL}"}
-SHOW_LIVE = c.get("format") in ("sim", "race", "multiply") and os.environ.get("BB_LIVE_PROMO", "1") != "0"
+SHOW_LIVE = c.get("format") in ("sim", "race", "multiply", "elim") and os.environ.get("BB_LIVE_PROMO", "1") != "0"
 
 
 def desc(k):
