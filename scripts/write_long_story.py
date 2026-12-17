@@ -9,7 +9,7 @@ Two LLM stages so long stories stay coherent and every call fits the local model
   2. dialogue for 3-4 scenes per call, written natively in the target language, with speakers, emotions, actions
      (walk, point, give an object, cry, laugh, angry, surprised ...), objects and SFX
 Every reply is parsed, repaired and validated (script check, known speakers/sets/actions); a rejected reply is retried
-with the reason. All text comes from the LOCAL model (scripts/local_llm.py, llama.cpp + Gemma 3 12B), no API keys.
+with the reason. All text comes from the LOCAL model (scripts/local_llm.py, llama.cpp + Gemma 4 12B), no API keys.
 Themes already used (data/long_topics.json) are never repeated.
 """
 import json, os, random, re, sys, time
@@ -118,7 +118,7 @@ PROPS = ("weighing_scale, pani_puri_cart, samosa_cart, chai_cart, momos_cart, fr
 SFX = "none, coins, knock, door, thunder, magic, boing, pop, splash, thud, laugh, ding"
 
 # ======================================================================================== LLM plumbing
-# One LOCAL model (llama.cpp llama-server + Gemma 3 12B instruct Q4_K_M, see scripts/setup_llm.sh / local_llm.py).
+# One LOCAL model (llama.cpp llama-server + Gemma 4 12B instruct Q4_K_M, see scripts/setup_llm.sh / local_llm.py).
 # No API keys: the cloud writers (Gemini / Groq / NVIDIA / NaraRouter) were removed on 2026-12-17.
 # CPU generation is ~3 tok/s on a 4 vCPU runner, so the optional passes (review, native editor, expand) are skipped
 # when the run falls behind LONG_LLM_BUDGET_MIN (whole-story writing budget, default 200 min of the 300 min job).

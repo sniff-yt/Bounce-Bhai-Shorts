@@ -55,14 +55,14 @@ jobs:
       - name: TTS probe
         if: inputs.mode == 'tts'
         run: python scripts/tts_probe.py out/probe "${{ inputs.lang }}"
-      # Local text LLM (no API keys): llama.cpp + Gemma 3 12B it Q4_K_M (~7.3 GB), cached across runs
+      # Local text LLM (no API keys): llama.cpp + Gemma 4 12B it Q4_K_M (~7.1 GB), cached across runs
       - name: Restore the local LLM (cache)
         id: llmcache
         if: inputs.mode == 'sample' && inputs.story == ''
         uses: actions/cache/restore@v4
         with:
           path: ~/.cache/bb-llm
-          key: bb-llm-${{ runner.os }}-b13401-google_gemma-3-12b-it-Q4_K_M
+          key: bb-llm-${{ runner.os }}-b13401-gemma-4-12b-it-Q4_K_M
       - name: Local LLM (download if missing, start llama-server in the background)
         if: inputs.mode == 'sample' && inputs.story == ''
         run: bash scripts/setup_llm.sh bg
@@ -72,7 +72,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ~/.cache/bb-llm
-          key: bb-llm-${{ runner.os }}-b13401-google_gemma-3-12b-it-Q4_K_M
+          key: bb-llm-${{ runner.os }}-b13401-gemma-4-12b-it-Q4_K_M
       - name: Sample episode
         if: inputs.mode == 'sample'
         run: bash scripts/make_long.sh "${{ inputs.lang }}" sample "${{ inputs.story }}"

@@ -19,8 +19,13 @@ FONT = os.environ.get("BB_FONT", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bo
 COLS = [("RED", (255, 64, 84)), ("BLUE", (60, 170, 255)), ("GREEN", (70, 225, 120)),
         ("YELLOW", (255, 214, 50)), ("PURPLE", (176, 96, 255)), ("ORANGE", (255, 140, 36))]
 COUNT = 2.0          # countdown before GO (s)
-SLOW = 0.28          # slow-mo speed at a knock-out
-SLOW_PRE, SLOW_POST = 0.45, 0.85   # sim seconds of slow-mo before / after each lap end
+SLOW = 0.3           # slow-mo speed at a knock-out
+SLOW_PRE, SLOW_POST = 0.4, 0.6     # sim seconds of slow-mo before / after each lap end
+SLOW_RAMP = 0.4      # sim seconds to ease in / out of slow-mo (was a 0.25 s linear snap)
+FINAL_SLOW = 1.5     # the final lap end gets a longer, deeper slow-mo (x this window)
+ACCEL = 1.4          # sim seconds to reach race speed after GO (was an instant jump to full speed)
+COAST = 3.0          # sim seconds for the winner to roll to a stop after the line
+
 
 
 # ---------------- track ----------------
@@ -56,15 +61,30 @@ def _smooth(keys, t):
     return keys[-1][1]
 
 
+MAX_OUT = float(os.environ.get("BB_ELIM_MAX_S", "58"))   # aim to keep the finished Short under a minute
+MIN_LAP = 8.0        # never faster than this (old races ran 5.5-10 s laps); 5-6 ball races may run past MAX_OUT
+
+
 def plan(seed, n, max_s=0.0):
+    """Slowest laps (<= 12 s) that keep the whole video, slow-mo included, under MAX_OUT seconds."""
+    lap = 12.0
+    while True:
+        P = _plan(seed, n, max_s, lap)
+        if max_s or lap <= MIN_LAP or len(P["frames"]) / FPS <= MAX_OUT:
+            return P
+        lap -= 0.25
+
+
+def _plan(seed, n, max_s=0.0, lap_cap=12.0):
     rng = random.Random(seed)
     order = elim_order(seed, n)
     pts = track_points(); L = loop_len(pts)
     laps = n - 1
-    lap_t = min(10.0, max(5.5, 27.0 / laps))
+    lap_t = lap_cap
     if max_s: lap_t = min(lap_t, max(2.5, (max_s - COUNT - 3.0) / laps))
     v = L / lap_t
-    T_end = [COUNT + lap_t * (k + 1) for k in range(laps)]        # pack centre crosses the line -> last ball OUT
+    T0 = COUNT + ACCEL / 2                                         # pack distance = v * (t - T0) once at speed
+    T_end = [T0 + lap_t * (k + 1) for k in range(laps)]           # pack centre crosses the line -> last ball OUT
     out_at = {order[k]: T_end[k] for k in range(laps)}
     # offsets (m) relative to the pack centre, keyframed ~every 1.1 s; constrained at each lap end
     keys = {i: [(0.0, 0.0), (COUNT, 0.0)] for i in range(n)}
@@ -90,12 +110,23 @@ def plan(seed, n, max_s=0.0):
     # time warp: slow-mo around each lap end; output frames sample sim time
     def warp(st):
         w = 1.0
-        for te in T_end:
-            if te - SLOW_PRE - 0.25 < st < te + SLOW_POST + 0.25:
-                d = max(te - SLOW_PRE - st, st - te - SLOW_POST, 0.0)
-                w = min(w, SLOW + (1 - SLOW) * min(1.0, d / 0.25))
+        for k, te in enumerate(T_end):
+            fin = k == laps - 1
+            pre, post = (SLOW_PRE * FINAL_SLOW, SLOW_POST * FINAL_SLOW) if fin else (SLOW_PRE, SLOW_POST)
+            lo = SLOW * (0.75 if fin else 1.0)
+            if te - pre - SLOW_RAMP < st < te + post + SLOW_RAMP:
+                d = max(te - pre - st, st - te - post, 0.0)
+                u = min(1.0, d / SLOW_RAMP)
+                w = min(w, lo + (1 - lo) * u * u * (3 - 2 * u))         # smoothstep ease, no speed snap
         return w
-    T_tail = T_end[-1] + 3.6           # victory: winner + confetti + end card
+
+    def pack(t):
+        """Pack-centre distance: eases up to speed after GO, then constant speed."""
+        e = t - COUNT
+        if e <= 0: return 0.0
+        if e < ACCEL: return v * e * e / (2 * ACCEL)
+        return v * (t - T0)
+    T_tail = T_end[-1] + 4.2           # victory: winner + confetti + end card
     frames, st, f = [], 0.0, 0
     out_frame, race_end_f = {}, None
     while st < T_tail:
@@ -105,11 +136,12 @@ def plan(seed, n, max_s=0.0):
             ti = min(st, out_at.get(i, 1e9))
             if st > T_end[-1] and i == order[-1]:
                 ti = st                                       # winner keeps cruising, slowing down
-            base = v * (ti - COUNT) if ti > COUNT else 0.0
-            if ti > T_end[-1]:
-                e = ti - T_end[-1]; base = v * (T_end[-1] - COUNT) + v * (e - 0.22 * e * e) if e < 2.2 else v * (T_end[-1] - COUNT) + v * (2.2 - 0.22 * 2.2 * 2.2)
+            base = pack(ti)
+            if ti > T_end[-1]:                                    # winner rolls to a smooth stop (no speed jump)
+                e = min(ti - T_end[-1], COAST); base = pack(T_end[-1]) + v * (e - e * e / (2 * COAST))
             row["s"].append(round(base + _smooth(keys[i], ti), 3))
-            row["x"].append(round(lanes[i] + 0.35 * math.sin(1.7 * ti + i * 2.1), 3))
+            wob = min(1.0, max(0.0, (ti - COUNT) / ACCEL))
+            row["x"].append(round(lanes[i] + 0.35 * wob * math.sin(1.1 * ti + i * 2.1), 3))
         for k, te in enumerate(T_end):
             if order[k] not in out_frame and st >= te: out_frame[order[k]] = f
         if race_end_f is None and st >= T_end[-1]: race_end_f = f

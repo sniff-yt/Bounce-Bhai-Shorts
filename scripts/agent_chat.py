@@ -40,13 +40,13 @@ def save_chat(chat):
 
 
 def llm(prompt, sysmsg="You are a careful senior Python engineer. Reply with strictly valid JSON only."):
-    """Local model only (scripts/local_llm.py: llama.cpp + Gemma 3 12B, no API keys). Keeps the END of long prompts
+    """Local model only (scripts/local_llm.py: llama.cpp + Gemma 4 12B, no API keys). Keeps the END of long prompts
     (the user's request and the latest context), like the old per-provider limits did."""
     import local_llm as L
     limit = int(os.environ.get("AGENT_PROMPT_CHARS", "30000"))
     try:
         out = L.chat_json([{"role": "system", "content": sysmsg}, {"role": "user", "content": prompt[-limit:]}],
-                          temperature=0.2, max_tokens=5000, label="agent")
+                          temperature=0.2, max_tokens=5000, label="agent", think=True)
         print("LLM: local", L.model_name(), flush=True)
         return out
     except Exception as e:

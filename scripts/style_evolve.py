@@ -4,7 +4,7 @@
 Daily loop (.github/workflows/style.yml), per kind (long_cast, shorts):
   1. PERFORMANCE  views of past uploads joined by the style_version stored in data/history.json; log-views relative to
                   the format's recent median (so a race vs. multiply mix never decides), per genome version.
-  2. MUTATE       the local LLM (Gemma 3 12B, llama.cpp) proposes N partial genomes (JSON-schema constrained) from the
+  2. MUTATE       the local LLM (Gemma 4 12B, llama.cpp) proposes N partial genomes (JSON-schema constrained) from the
                   current champion, the last results and the audience brief; plus small random mutations.
                   Everything is clamped to the safe ranges in engine/style.py.
   3. RENDER       one contact-sheet still per candidate (and the champion): long-form = a scene still + the 6-archetype

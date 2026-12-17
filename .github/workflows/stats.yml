@@ -59,13 +59,13 @@ jobs:
         run: |
           [ -s /tmp/data/trending_tags.json ] || rm -f /tmp/data/trending_tags.json
           python scripts/trending_tags.py refresh --out /tmp/data/trending_tags.json --if-stale
-      # Local text LLM (no API keys): llama.cpp + Gemma 3 12B it Q4_K_M (~7.3 GB), cached across runs
+      # Local text LLM (no API keys): llama.cpp + Gemma 4 12B it Q4_K_M (~7.1 GB), cached across runs
       - name: Restore the local LLM (cache)
         id: llmcache
         uses: actions/cache/restore@v4
         with:
           path: ~/.cache/bb-llm
-          key: bb-llm-${{ runner.os }}-b13401-google_gemma-3-12b-it-Q4_K_M
+          key: bb-llm-${{ runner.os }}-b13401-gemma-4-12b-it-Q4_K_M
       - name: Local LLM (download if missing, llama-server starts on the first new comment)
         continue-on-error: true
         run: bash scripts/setup_llm.sh
@@ -75,7 +75,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ~/.cache/bb-llm
-          key: bb-llm-${{ runner.os }}-b13401-google_gemma-3-12b-it-Q4_K_M
+          key: bb-llm-${{ runner.os }}-b13401-gemma-4-12b-it-Q4_K_M
       - name: Reply to new comments (Hinglish, AI)
         continue-on-error: true
         env:

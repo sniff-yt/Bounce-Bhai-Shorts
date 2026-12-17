@@ -105,14 +105,14 @@ Files:
 
 
 def ask(prompt):
-    """Local model only (scripts/local_llm.py: llama.cpp + Gemma 3 12B, no API keys). The prompt is capped so it plus
+    """Local model only (scripts/local_llm.py: llama.cpp + Gemma 4 12B, no API keys). The prompt is capped so it plus
     the answer fit the server context (LLM_CTX, 16K in autofix.yml)."""
     import local_llm as L
     sysmsg = "You fix Python/bash CI failures. Reply with strictly valid JSON only."
     limit = int(os.environ.get("FIX_PROMPT_CHARS", "30000"))
     try:
         out = L.chat_json([{"role": "system", "content": sysmsg}, {"role": "user", "content": prompt[:limit]}],
-                          temperature=0.1, max_tokens=5000, label="fixer")
+                          temperature=0.1, max_tokens=5000, label="fixer", think=True)
         print("LLM: local", L.model_name(), flush=True)
         return out
     except Exception as e:

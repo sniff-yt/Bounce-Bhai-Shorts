@@ -14,12 +14,12 @@ CLI:  python scripts/local_llm.py start | stop | status | test
 env (scripts/setup_llm.sh writes these to $GITHUB_ENV):
   LLM_URL         default http://127.0.0.1:8080
   LLM_BIN         path to llama-server        LLM_MODEL_PATH  path to the .gguf
-  LLM_MMPROJ      optional multimodal projector .gguf (e.g. mmproj-google_gemma-3-12b-it-f16.gguf): the server starts
+  LLM_MMPROJ      optional multimodal projector .gguf (e.g. mmproj-gemma-4-12b-it-F16.gguf): the server starts
                   with --mmproj and accepts images (OpenAI image_url parts, base64 data URLs)
   LLM_CTX         context size (default 8192)  LLM_THREADS     default nproc
   LLM_TIMEOUT     hard cap per request in seconds (default 3600)
   LLM_TG_TPS / LLM_PP_TPS   expected generation / prompt speed, used for timeouts + budgets (defaults 3 / 12,
-                  measured-ish for Gemma 3 12B Q4_K_M on a 4 vCPU GitHub runner; real speeds are logged per call)
+                  measured-ish for Gemma 4 12B Q4_K_M on a 4 vCPU GitHub runner; real speeds are logged per call)
 """
 import json, os, re, subprocess, sys, time, urllib.error, urllib.request
 
@@ -145,7 +145,7 @@ def count_tokens(text):
         return len(text) // 3 + 1
 
 
-IMG_TOKENS = int(os.environ.get("LLM_IMG_TOKENS", "300"))   # Gemma 3 vision: 256 soft tokens per image (+ wrappers)
+IMG_TOKENS = int(os.environ.get("LLM_IMG_TOKENS", "300"))   # Gemma 4 vision: 256 soft tokens per image (+ wrappers)
 
 
 def _text_of(content):
@@ -186,11 +186,15 @@ def _fit(messages, max_tokens, min_out=256):
 
 # ------------------------------------------------------------------------------------------------ chat
 def chat(messages, temperature=0.7, max_tokens=2048, json=False, schema=None, retries=2, timeout=None, label="",
-         **extra):
+         think=None, **extra):
     """One chat completion from the local server; returns the reply text. json=True forces a JSON object via grammar;
     schema=<JSON schema> constrains it further. Retries (and restarts a dead server) on transport errors."""
     import json as _json
     ensure()
+    if think is None:
+        think = os.environ.get("LLM_THINK", "0") == "1"
+    if think:
+        max_tokens += int(os.environ.get("LLM_THINK_TOKENS", "1500"))   # room for the thought block
     msgs, max_tokens, n_prompt = _fit(messages, max_tokens)
     body = {"model": "local", "messages": msgs, "temperature": temperature, "max_tokens": max_tokens,
             "top_p": 0.95, "min_p": 0.05, "repeat_penalty": 1.05, "cache_prompt": True, "stream": False}
@@ -198,6 +202,8 @@ def chat(messages, temperature=0.7, max_tokens=2048, json=False, schema=None, re
         body["response_format"] = {"type": "json_schema", "json_schema": {"name": "reply", "schema": schema}}
     elif json:
         body["response_format"] = {"type": "json_object"}
+    if think:   # Gemma 4 thinking mode: slower, better multi-step plans (agent / autofix); reasoning is stripped
+        body["chat_template_kwargs"] = {"enable_thinking": True}
     body.update(extra)
     tmo = timeout or min(HARD_TIMEOUT, 120 + 1.6 * (n_prompt / PP_TPS + max_tokens / TG_TPS))
     last = None
@@ -210,7 +216,8 @@ def chat(messages, temperature=0.7, max_tokens=2048, json=False, schema=None, re
                 data = _json.loads(r.read().decode("utf-8", "replace"))
             ch = (data.get("choices") or [{}])[0]
             text = (ch.get("message") or {}).get("content") or ""
-            text = re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()
+            text = re.sub(r"<think>.*?</think>", "", text, flags=re.S)
+            text = re.sub(r"<\|channel>thought.*?<channel\|>", "", text, flags=re.S).strip()   # Gemma 4 thought block
             u, tm = data.get("usage") or {}, data.get("timings") or {}
             dt = time.time() - t0
             STATS["calls"] += 1

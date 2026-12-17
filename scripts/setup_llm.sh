@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
-# Local text LLM for the writers (no API keys): llama.cpp CPU build + Gemma 3 12B instruct (Q4_K_M GGUF).
+# Local text LLM for the writers + agents (no API keys): llama.cpp CPU build + Gemma 4 12B instruct (Q4_K_M GGUF).
+# Why Gemma 4 12B (2026-12-17): same 12B / ~7.1 GB footprint as Gemma 3 12B (fits the 16 GB runner next to Godot),
+# but native tool calling and far better multi-step agent work (BFCL multi-turn 72 vs 6.5 for Gemma 3 12B),
+# keeps vision for the style critic and Hindi/Telugu, and has an optional thinking mode.
 #
 #   bash scripts/setup_llm.sh            # download llama.cpp + model into $LLM_HOME (skips what is already there)
 #   bash scripts/setup_llm.sh start      # ... and start llama-server in the background, wait until it answers
@@ -7,13 +10,13 @@
 #                                        #     local_llm.py waits for it on the first call)
 #
 # The workflows cache $LLM_HOME with actions/cache (key = LLAMA_BUILD + model file), so the ~7.3 GB model is
-# downloaded once and restored in ~1-2 min afterwards. Everything is overridable by env:
+# downloaded once (~7.1 GB) and restored in ~1-2 min afterwards. Everything is overridable by env:
 #   LLM_HOME        default ~/.cache/bb-llm
 #   LLAMA_BUILD     llama.cpp release tag (pinned; CPU build picks AVX2/AVX-512 kernels at runtime)
-#   LLM_MODEL_URL   GGUF to use (default Gemma 3 12B it Q4_K_M from bartowski)
-#   LLM_MMPROJ_URL  optional vision projector (style_evolve.py's AI critic). For Gemma 3 12B:
-#                   https://huggingface.co/bartowski/google_gemma-3-12b-it-GGUF/resolve/main/mmproj-google_gemma-3-12b-it-f16.gguf
-#                   (~854 MB); llama-server then starts with --mmproj and accepts images
+#   LLM_MODEL_URL   GGUF to use (default Gemma 4 12B it Q4_K_M from unsloth)
+#   LLM_MMPROJ_URL  optional vision projector (style_evolve.py's AI critic). For Gemma 4 12B:
+#                   https://huggingface.co/unsloth/gemma-4-12b-it-GGUF/resolve/main/mmproj-F16.gguf
+#                   (~175 MB); llama-server then starts with --mmproj and accepts images
 #   LLM_MMPROJ_DIR  where the projector goes (default $LLM_HOME)
 #   LLM_CTX         context size (default 8192)       LLM_THREADS  default nproc
 #   LLM_PORT        default 8080
@@ -21,7 +24,7 @@ set -euo pipefail
 
 LLM_HOME="${LLM_HOME:-$HOME/.cache/bb-llm}"
 LLAMA_BUILD="${LLAMA_BUILD:-b13401}"
-LLM_MODEL_URL="${LLM_MODEL_URL:-https://huggingface.co/bartowski/google_gemma-3-12b-it-GGUF/resolve/main/google_gemma-3-12b-it-Q4_K_M.gguf}"
+LLM_MODEL_URL="${LLM_MODEL_URL:-https://huggingface.co/unsloth/gemma-4-12b-it-GGUF/resolve/main/gemma-4-12b-it-Q4_K_M.gguf}"
 LLM_CTX="${LLM_CTX:-8192}"
 LLM_THREADS="${LLM_THREADS:-$(nproc)}"
 LLM_PORT="${LLM_PORT:-8080}"
@@ -53,7 +56,7 @@ ls -la "$MODEL"
 MMPROJ=""
 if [ -n "${LLM_MMPROJ_URL:-}" ]; then
   MMPROJ_DIR="${LLM_MMPROJ_DIR:-$LLM_HOME}"; mkdir -p "$MMPROJ_DIR"     # its own cache dir in style.yml
-  MMPROJ="$MMPROJ_DIR/$(basename "${LLM_MMPROJ_URL%%\?*}")"
+  MMPROJ="$MMPROJ_DIR/${LLM_MMPROJ_NAME:-$(basename "${LLM_MMPROJ_URL%%\?*}")}"
   if [ ! -s "$MMPROJ" ] || [ -f "$MMPROJ.part" ]; then
     echo "downloading vision projector $(basename "$MMPROJ")"
     for i in 1 2 3; do curl -fL --retry 3 --retry-delay 5 -C - -o "$MMPROJ.part" "$LLM_MMPROJ_URL" && break; sleep 10; done

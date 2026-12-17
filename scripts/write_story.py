@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate a Bounce Bhai story with the local LLM (scripts/local_llm.py, llama.cpp + Gemma 3 12B; no API keys)."""
+"""Generate a Bounce Bhai story with the local LLM (scripts/local_llm.py, llama.cpp + Gemma 4 12B; no API keys)."""
 
 import json
 import os
@@ -17,7 +17,7 @@ import insights as INS
 
 HIST = os.path.join(ROOT, "data", "history.json")
 
-# All text comes from the LOCAL model (scripts/local_llm.py: llama.cpp llama-server + Gemma 3 12B, no API keys).
+# All text comes from the LOCAL model (scripts/local_llm.py: llama.cpp llama-server + Gemma 4 12B, no API keys).
 # The cloud writers (NaraRouter / NVIDIA NIM / Groq / GitHub Models / Gemini) were removed on 2026-12-17.
 import local_llm as LLM  # noqa: E402
 

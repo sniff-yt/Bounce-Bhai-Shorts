@@ -6,6 +6,9 @@ extends Node3D
 const BALL_R := 0.55
 const ROAD_W := 7.6
 const UP := Vector3.UP
+const FOV_BASE := 58.0           # cinematic: longer lens than the old 74 (less fish-eye, more depth)
+const FOV_SLOWMO := 46.0         # push in while time slows at a knock-out
+const OUT_HIDE_F := 75           # frames after a knock-out before the grey ball is hidden (it used to drift back into shot)
 
 var P: Dictionary
 var S: Dictionary                # style genome (data/style/shorts.json, clamped in python); {} = the original neon look
@@ -36,6 +39,8 @@ var go_f := 60
 var cam: Camera3D
 var cam_pos := Vector3.ZERO
 var cam_look := Vector3.ZERO
+var cam_off := Vector3.ZERO      # camera position relative to the pack (smoothed in pack space: no lag at speed)
+var look_off := Vector3.ZERO
 var last_pos: Array = []
 
 # UI
@@ -92,7 +97,7 @@ func _ready() -> void:
 	print("world built in %d ms" % (Time.get_ticks_msec() - t0))
 	cam = Camera3D.new()
 	cam.keep_aspect = Camera3D.KEEP_WIDTH
-	cam.fov = 74.0
+	cam.fov = FOV_BASE
 	cam.far = 900.0 if plains_on else 400.0
 	add_child(cam)
 	cam.current = true
@@ -420,7 +425,7 @@ func _ball_xf(i: int, row: Dictionary) -> Transform3D:
 	var bas := Basis.looking_at(F[1], F[3]) * Basis(Vector3.RIGHT, -s * scale_s / BALL_R)
 	return Transform3D(bas, pos)
 
-func _knock_out(i: int, row: Dictionary) -> void:
+func _knock_out(i: int, row: Dictionary, f: int) -> void:
 	var b: MeshInstance3D = balls[i]
 	var xf := b.global_transform
 	var F := frame_at(row["s"][i])
@@ -433,10 +438,14 @@ func _knock_out(i: int, row: Dictionary) -> void:
 	add_child(rb)
 	rb.global_transform = xf
 	remove_child(b); rb.add_child(b); b.transform = Transform3D.IDENTITY
-	var side := 1.0 if float(row["x"][i]) >= 0 else -1.0
-	var speed := float(P["track_len"]) / 7.0
-	rb.linear_velocity = F[1] * speed * 0.55 + F[2] * side * 9.0 + UP * 8.0
-	rb.angular_velocity = Vector3(randf_range(-12, 12), randf_range(-12, 12), randf_range(-12, 12))
+	# launch at the ball's REAL planned speed (the old fixed track_len/7 made it lurch), outward and away from the camera
+	var pr0: Dictionary = frames[maxi(0, f - 1)]
+	var dt := maxf(0.001, float(row["t"]) - float(pr0["t"]))
+	var speed := clampf((float(row["s"][i]) - float(pr0["s"][i])) / dt * scale_s, 0.0, 60.0)
+	var side: float = (F[2] as Vector3).dot(xf.origin - cam_pos)
+	side = 1.0 if side >= 0.0 else -1.0
+	rb.linear_velocity = (F[1] as Vector3) * speed * 0.8 + (F[2] as Vector3) * side * 7.0 + UP * 6.5
+	rb.angular_velocity = (F[2] as Vector3) * (-speed / BALL_R) * 0.6 + Vector3(randf_range(-4, 4), randf_range(-4, 4), randf_range(-4, 4))
 	bodies[i] = rb
 	out_order.append(i)
 	# burst of shards in the ball's colour (CPU particles, physics-free, slow-mo friendly)
@@ -559,7 +568,7 @@ func _apply(f: int, snap: bool) -> void:
 	if events_at.has(f):
 		for e in events_at[f]:
 			if e["type"] == "out":
-				_knock_out(int(e["ball"]), row)
+				_knock_out(int(e["ball"]), row, f)
 				banner_f = f; banner_ball = int(e["ball"])
 			elif e["type"] == "win":
 				_confetti(balls[int(e["ball"])].global_position)
@@ -571,13 +580,19 @@ func _apply(f: int, snap: bool) -> void:
 			m.emission_energy_multiplier = 0.35 * (1.0 - k)
 			tags[i].global_position = bodies[i].global_position + Vector3(0, 1.3, 0)
 			tags[i].modulate.a = 1.0 - k
+			if f - out_f[i] > OUT_HIDE_F:
+				bodies[i].visible = false
+				tags[i].visible = false
 			continue
 		balls[i].global_transform = _ball_xf(i, row)
-		tags[i].global_position = balls[i].global_position + Vector3(0, 1.25 + 0.5 * (i % 2), 0)
+		tags[i].global_position = balls[i].global_position + Vector3(0, 1.2 + 0.5 * (i % 3), 0)   # 3 heights: bunched names overlapped
 	_camera(f, row, snap)
 	_hud(f, row)
 
 func _camera(f: int, row: Dictionary, snap: bool) -> void:
+	# Cinematic camera: slow, damped moves (no whips), a long lens, a few shot types per lap, a slow push-in during
+	# slow-mo, and it never parks on the racing line (the old KO shot sat 4.5 m off centre on a 7.6 m road, so the pack
+	# drove through the lens, and it froze while the pack raced on).
 	var alive := _alive(f)
 	var lead: int = alive[0]
 	for i in alive:
@@ -588,52 +603,88 @@ func _camera(f: int, row: Dictionary, snap: bool) -> void:
 	var anchor := 0.5 * float(row["s"][lead]) + 0.5 * smid
 	var want: Vector3
 	var look: Vector3
-	var k := 0.35
+	var k := 0.07
+	var kl := 0.12
 	var focus := -1
 	var fd := 0
 	for i in out_f:
 		var d: int = f - int(out_f[i])
-		if d > -24 and d < 40 and f < race_end_f:
+		if d > -36 and d < 60 and f < race_end_f:
 			focus = i; fd = d
+	var t := float(row["t"])
+	var sway := Vector3(sin(t * 0.9) * 0.25, sin(t * 1.3 + 1.0) * 0.15, 0.0)    # gentle handheld drift
 	if f < go_f:
+		# opening crane: high and wide over the grid, settling down behind the pack
 		var a := float(f) / go_f
+		a = a * a * (3.0 - 2.0 * a)
 		var F0 := frame_at(anchor)
-		want = F0[0] - F0[1] * lerpf(26.0, 7.5, a) + Vector3(0, lerpf(18.0, 3.8, a), 0) + F0[2] * lerpf(9.0, 0.0, a)
-		look = F0[0] + F0[1] * 4.0
-		k = 1.0
+		want = F0[0] - F0[1] * lerpf(30.0, 9.0, a) + Vector3(0, lerpf(20.0, 4.2, a), 0) + F0[2] * lerpf(10.0, 1.5, a)
+		look = F0[0] + F0[1] * 5.0
+		k = 1.0; kl = 1.0
 	elif f >= race_end_f:
+		# victory: crane over the winner to a FRONT view (arch behind it) and orbit slowly round to the side; starting
+		# behind made the orbit swing through the arch posts just past the line
 		var wi: int = int(P["order"][P["order"].size() - 1])
 		var wp: Vector3 = balls[wi].global_position
 		var Fw := frame_at(row["s"][wi])
-		var ang := minf((f - race_end_f) * 0.025, 2.4)
-		want = wp - Fw[1] * cos(ang) * 6.0 + Fw[2] * sin(ang) * 6.0 + Vector3(0, 2.4, 0)
-		look = wp + Vector3(0, 0.4, 0)
-		k = 0.25
+		var ang := minf((f - race_end_f) * 0.012, 1.5)
+		var hgt := lerpf(4.0, 2.2, clampf(ang / 1.5, 0.0, 1.0))
+		hgt += 5.0 * (1.0 - clampf((f - race_end_f) / 50.0, 0.0, 1.0))   # crane up and over the arch beam (~5 m)
+		want = wp + Fw[1] * cos(ang) * 9.0 + Fw[2] * sin(ang) * 9.0 + Vector3(0, hgt, 0)
+		look = wp + Vector3(0, 0.5, 0)
+		k = 0.06; kl = 0.15
 	elif focus >= 0:
+		# knock-out: a wide, raised shot off the road edge on the side away from the loser, travelling with the pack,
+		# then tilting to follow the loser as it is launched
+		var Ff := frame_at(anchor)
+		var lx := float(row["x"][focus])
+		var side := -1.0 if lx >= 0.0 else 1.0
+		# high three-quarter crane over the far lanes: above the 5 m finish arch, clear of its posts (hw + 0.5)
+		want = Ff[0] + Ff[2] * side * 2.6 - Ff[1] * 7.0 + Vector3(0, 6.6, 0)
 		if fd < 0:
-			var Ff := frame_at(row["s"][focus])
-			var side := 1.0 if float(row["x"][focus]) < 0 else -1.0
-			want = balls[focus].global_position + Ff[2] * side * 4.5 - Ff[1] * 3.0 + Vector3(0, 2.0, 0)
-			look = balls[focus].global_position
-			k = 0.3
+			look = balls[focus].global_position.lerp(Ff[0], 0.35) + Vector3(0, 0.4, 0)
 		else:
-			want = cam_pos                      # freeze the camera, watch the ball fly off
-			look = bodies[focus].global_position if bodies.has(focus) else cam_look
-			k = 0.35
+			var bp: Vector3 = bodies[focus].global_position if bodies.has(focus) else balls[focus].global_position
+			look = bp.lerp(Ff[0], clampf(fd / 60.0, 0.0, 0.6))
+		k = 0.06; kl = 0.1
 	else:
-		var Fc := frame_at(anchor - 6.5)
-		want = Fc[0] + Vector3(0, 3.0, 0)
-		look = frame_at(anchor + 2.5)[0] + Vector3(0, 1.2, 0)
+		# racing: shot changes on a per-lap rhythm (chase, low side dolly, front tracking), blended by the damping
+		var laps := int(P["laps"])
+		var lap_len := float(P["track_len"])
+		var ph := fposmod(anchor / lap_len, 1.0)
+		var shot := 0
+		if ph > 0.28 and ph < 0.48: shot = 1
+		elif ph > 0.6 and ph < 0.75 and laps > 0: shot = 2
+		var Fc := frame_at(anchor)
+		if shot == 0:
+			var Fb := frame_at(anchor - 7.0)
+			want = Fb[0] + Vector3(0, 3.1, 0) + sway
+			look = frame_at(anchor + 4.0)[0] + Vector3(0, 0.9, 0)
+		elif shot == 1:
+			want = Fc[0] + Fc[2] * (ROAD_W * 0.5 + 5.0) - Fc[1] * 2.0 + Vector3(0, 1.6, 0) + sway
+			look = Fc[0] + Fc[1] * 1.5 + Vector3(0, 0.6, 0)
+		else:
+			var Fa := frame_at(anchor + 11.0)
+			want = Fa[0] + Fa[2] * 2.0 + Vector3(0, 2.6, 0) + sway
+			look = Fc[0] + Vector3(0, 0.7, 0)
+	# damp the shot RELATIVE to the pack, not in world space: world-space damping made the camera trail ~8 m behind
+	# at race speed (balls tiny) and drag through the finish arch; this keeps transitions smooth with no lag
+	var A: Vector3 = frame_at(anchor)[0]
 	if snap:
-		cam_pos = want; cam_look = look
+		cam_off = want - A; look_off = look - A
 	else:
-		cam_pos = cam_pos.lerp(want, k)
-		cam_look = cam_look.lerp(look, minf(1.0, k * 1.4))
+		cam_off = cam_off.lerp(want - A, k)
+		look_off = look_off.lerp(look - A, kl)
+	cam_pos = A + cam_off; cam_look = A + look_off
 	cam.global_position = cam_pos
-	cam.look_at(cam_look, UP)
+	if cam_pos.distance_to(cam_look) > 0.05:
+		cam.look_at(cam_look, UP)
+	var w := float(row["w"])
+	var fov_want := lerpf(FOV_SLOWMO, FOV_BASE, clampf((w - 0.2) / 0.8, 0.0, 1.0))
+	cam.fov = fov_want if snap else lerpf(cam.fov, fov_want, 0.08)
 	for i in n:                      # keep name tags a steady size on screen, close-ups included
-		var t: Label3D = tags[i]
-		t.pixel_size = clampf(0.0009 * cam_pos.distance_to(t.global_position), 0.0035, 0.012)
+		var tg: Label3D = tags[i]
+		tg.pixel_size = clampf(0.0009 * cam_pos.distance_to(tg.global_position) * (cam.fov / 74.0), 0.003, 0.012)
 
 func _hud(f: int, row: Dictionary) -> void:
 	var laps := int(P["laps"])
@@ -663,7 +714,7 @@ func _hud(f: int, row: Dictionary) -> void:
 	var show := f >= go_f and f < race_end_f
 	for r in n:
 		var lbl: Label = rows[r]
-		lbl.modulate.a = 1.0 if show else 0.0
+		lbl.modulate.a = clampf((f - go_f - 22) / 10.0, 0.0, 1.0) if show else 0.0
 		if r < srt.size():
 			var i: int = srt[r]
 			lbl.text = "%d  %s" % [r + 1, P["names"][i]]
