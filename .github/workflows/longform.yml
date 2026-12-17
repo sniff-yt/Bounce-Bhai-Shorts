@@ -43,7 +43,6 @@ concurrency:
 permissions:
   contents: write
   actions: read     # the catch-up picker lists running runs of this workflow
-  models: read      # unused since GitHub Models was retired (2026-07-30); harmless
 
 jobs:
   long:
@@ -99,6 +98,25 @@ jobs:
           pip install --progress-bar off numpy pillow requests edge-tts google-api-python-client google-auth skia-python==144.0.post2
           python -c "from PIL import features; print('raqm', features.check('raqm'))"
 
+      # Local text LLM (no API keys): llama.cpp + Gemma 3 12B it Q4_K_M (~7.3 GB), cached across runs
+      - name: Restore the local LLM (cache)
+        id: llmcache
+        if: steps.guard.outputs.go == '1'
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/bb-llm
+          key: bb-llm-${{ runner.os }}-b13401-google_gemma-3-12b-it-Q4_K_M
+      - name: Local LLM (download if missing, start llama-server in the background)
+        if: steps.guard.outputs.go == '1'
+        run: bash scripts/setup_llm.sh bg
+      - name: Save the local LLM (cache)
+        if: steps.guard.outputs.go == '1' && steps.llmcache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/bb-llm
+          key: bb-llm-${{ runner.os }}-b13401-google_gemma-3-12b-it-Q4_K_M
+
       - name: YouTube token check
         if: steps.guard.outputs.go == '1'
         env:
@@ -125,11 +143,9 @@ jobs:
       - name: Make the episode (story, voices, music, thumbnail, animation)
         if: steps.guard.outputs.go == '1'
         env:
-          NARA_API_KEY: ${{ secrets.NARA_API_KEY }}
-          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}   # voices (Gemini TTS) + ASR check only; the story is written locally
+          LONG_LLM_BUDGET_MIN: '200'   # story-writing budget on the local LLM; optional passes are skipped past it
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}

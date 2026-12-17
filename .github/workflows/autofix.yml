@@ -26,7 +26,7 @@ jobs:
   fix:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'failure'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 75   # CPU LLM: ~8K-token code prompts take 10-30 min
     steps:
       - uses: actions/checkout@v4
         with:
@@ -34,16 +34,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Unlock LLM keys
+      - name: Unlock keys
         env:
           VOICE_KEY: ${{ secrets.VOICE_KEY }}
-          S_NARA: ${{ secrets.NARA_API_KEY }}
-          S_NVIDIA: ${{ secrets.NVIDIA_API_KEY }}
-          S_GROQ: ${{ secrets.GROQ_API_KEY }}
         run: |
-          if [ -n "$S_NARA" ]; then echo "NARA_API_KEY=$S_NARA" >> "$GITHUB_ENV"; fi
-          if [ -n "$S_NVIDIA" ]; then echo "NVIDIA_API_KEY=$S_NVIDIA" >> "$GITHUB_ENV"; fi
-          if [ -n "$S_GROQ" ]; then echo "GROQ_API_KEY=$S_GROQ" >> "$GITHUB_ENV"; fi
           if [ -f voice/keys.env.enc ] && [ -n "$VOICE_KEY" ]; then
             openssl enc -d -aes-256-cbc -pbkdf2 -in voice/keys.env.enc -pass env:VOICE_KEY > /tmp/keys.env || exit 0
             while IFS='=' read -r k v; do
@@ -53,6 +47,24 @@ jobs:
             done < /tmp/keys.env
             rm -f /tmp/keys.env
           fi
+      # Local text LLM (no API keys): llama.cpp + Gemma 3 12B it Q4_K_M (~7.3 GB), cached across runs
+      - name: Restore the local LLM (cache)
+        id: llmcache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/bb-llm
+          key: bb-llm-${{ runner.os }}-b13401-google_gemma-3-12b-it-Q4_K_M
+      - name: Local LLM (download if missing, start llama-server in the background)
+        env:
+          LLM_CTX: '16384'
+        run: bash scripts/setup_llm.sh bg
+      - name: Save the local LLM (cache)
+        if: steps.llmcache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/bb-llm
+          key: bb-llm-${{ runner.os }}-b13401-google_gemma-3-12b-it-Q4_K_M
       - name: Diagnose and fix
         env:
           RUN_ID: ${{ inputs.run_id || github.event.workflow_run.id }}

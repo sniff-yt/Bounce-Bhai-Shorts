@@ -3,16 +3,16 @@
 
 usage: python scripts/write_long_story.py out/long_x.json te|hi|en
 
-Two LLM stages so long stories stay coherent and free-tier token limits are respected:
+Two LLM stages so long stories stay coherent and every call fits the local model's 8K context:
   1. outline (English control fields + native title / moral / thumbnail text): cast with fixed looks, 11-14 scenes
      with set, time, weather, mood, props and what happens (hook -> conflict -> rising tension -> twist -> payoff)
   2. dialogue for 3-4 scenes per call, written natively in the target language, with speakers, emotions, actions
      (walk, point, give an object, cry, laugh, angry, surprised ...), objects and SFX
-Every reply is parsed, repaired and validated (script check, known speakers/sets/actions); failing calls retry on the
-next live model (Groq / NVIDIA / NaraRouter model lists are read from their /models endpoints).
+Every reply is parsed, repaired and validated (script check, known speakers/sets/actions); a rejected reply is retried
+with the reason. All text comes from the LOCAL model (scripts/local_llm.py, llama.cpp + Gemma 3 12B), no API keys.
 Themes already used (data/long_topics.json) are never repeated.
 """
-import json, os, random, re, sys, time, urllib.error, urllib.request
+import json, os, random, re, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -118,178 +118,52 @@ PROPS = ("weighing_scale, pani_puri_cart, samosa_cart, chai_cart, momos_cart, fr
 SFX = "none, coins, knock, door, thunder, magic, boing, pop, splash, thud, laugh, ding"
 
 # ======================================================================================== LLM plumbing
-GROQ, NV = "https://api.groq.com/openai/v1", "https://integrate.api.nvidia.com/v1"
-GEM = "https://generativelanguage.googleapis.com/v1beta/openai"   # Gemini, OpenAI-compatible (GEMINI_API_KEY)
-NARA = os.environ.get("NARA_API_URL", "https://router.bynara.id/v1/chat/completions").rsplit("/chat/completions", 1)[0]
-# Strongest free models first. GitHub Models (models.github.ai) was retired on 2026-07-30 and is no longer tried.
-# Gemini writes far more natural Telugu / Hindi than gpt-oss (run 41869713268, gpt-oss-120b only: invented words,
-# "కడవు" for a stick, duplicated lines); the editor role prefers a different model than the writer.
-PREFS = {
-    # gemini-2.5-pro / 3-pro answer 404 on this (free) key (run 41881160270): the flash models write the natural Telugu
-    "gemini": {"write": ["gemini-3-flash", "gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-pro", "gemini-3-pro"],
-               "edit": ["gemini-2.5-flash", "gemini-flash-latest", "gemini-3-flash", "gemini-2.5-pro"]},
-    "nvidia": {"write": ["deepseek-v4", "deepseek-v3.2", "deepseek-v3.1", "deepseek-v3", "kimi-k2", "qwen3-235b", "llama-3.1-405b",
-                         "mistral-large", "qwen3-next", "gpt-oss-120b", "llama-4-maverick", "llama-3.3-70b"],
-               "edit": ["deepseek-v4", "kimi-k2", "deepseek-v3.2", "deepseek-v3.1", "deepseek-v3", "qwen3-235b", "llama-3.1-405b",
-                        "mistral-large", "gpt-oss-120b"]},
-    "groq": {"write": ["kimi-k2", "gpt-oss-120b", "llama-4-maverick", "qwen3", "llama-3.3-70b"],
-             "edit": ["kimi-k2", "gpt-oss-120b", "llama-4-maverick", "qwen3"]},
-}
-_MODELS = {}
-_DEAD = set()   # models that answered 429 / quota errors this run: skip them on later calls
+# One LOCAL model (llama.cpp llama-server + Gemma 3 12B instruct Q4_K_M, see scripts/setup_llm.sh / local_llm.py).
+# No API keys: the cloud writers (Gemini / Groq / NVIDIA / NaraRouter) were removed on 2026-12-17.
+# CPU generation is ~3 tok/s on a 4 vCPU runner, so the optional passes (review, native editor, expand) are skipped
+# when the run falls behind LONG_LLM_BUDGET_MIN (whole-story writing budget, default 200 min of the 300 min job).
+import local_llm as L   # noqa: E402
+
+T_START = time.time()
+BUDGET_S = float(os.environ.get("LONG_LLM_BUDGET_MIN", "200")) * 60
 
 
-def _get(url, key):
-    r = urllib.request.Request(url, headers={"Authorization": f"Bearer {key}", "User-Agent": "bouncebhai-long",
-                                             "Accept": "application/json"})
-    return json.loads(urllib.request.urlopen(r, timeout=30).read())
-
-
-def list_models(base, key):
-    if base not in _MODELS:
-        try:
-            if base == GEM:
-                _MODELS[base] = [m["id"].split("models/")[-1] for m in _get(base + "/models", key)["data"]]
-            else:
-                _MODELS[base] = [m["id"] for m in _get(base + "/models", key)["data"]]
-        except Exception as e:
-            print("model list failed:", base, str(e)[:120], flush=True)
-            _MODELS[base] = []
-    return _MODELS[base]
-
-
-SKIP_MODELS = ("deepseek-v4.1-flash", "mistral-large-4")   # timed out on every call (runs 41869713268, 41881160270)
-
-
-def _pick(ids, prefs, n=6):
-    ids = [i for i in ids if not any(sk in i.lower() for sk in SKIP_MODELS)]
-    out = []
-    for p in prefs:
-        out += [i for i in ids if p in i.lower() and i not in out and "embed" not in i and "reward" not in i
-                and "guard" not in i and "tts" not in i and "whisper" not in i
-                and "vl" not in i.lower().split("/")[-1].split("-")]
-    return out[:n]
-
-
-def candidates(role="write"):
-    out = []
-    # GitHub Models (models.github.ai) was retired on 2026-07-30: it only answers "OK", so it is not tried any more.
-    gk = os.environ.get("GEMINI_API_KEY")
-    if gk:
-        ids = [i for i in list_models(GEM, gk) if not any(w in i for w in ("tts", "image", "embed", "live", "audio", "lite"))]
-        prefs = PREFS["gemini"][role]
-        gm = []
-        for p_ in prefs:
-            m = next((i for i in ids if i == p_), None) or next((i for i in ids if i.startswith(p_)), None)
-            if m and m not in gm and ("gemini", m) not in _DEAD:
-                gm.append(m)
-        out += [("gemini", GEM, gk, m) for m in gm[:3]]
-    n = os.environ.get("NVIDIA_API_KEY")
-    if n:
-        out += [("nvidia", NV, n, i) for i in _pick(list_models(NV, n), PREFS["nvidia"][role], 5)]
-    g = os.environ.get("GROQ_API_KEY")
-    if g:
-        out += [("groq", GROQ, g, i) for i in _pick(list_models(GROQ, g), PREFS["groq"][role], 4)]
-    k = os.environ.get("NARA_API_KEY")
-    if k:
-        for m in [m.strip() for m in os.environ.get("NARA_MODELS", "laguna-s-2.1").split(",") if m.strip()]:
-            out.append(("nara", NARA, k, m))
-    return [c for c in out if (c[0], c[3]) not in _DEAD]
+def budget_frac():
+    """Share of the writing budget already used (0 = just started, 1 = out of time)."""
+    return (time.time() - T_START) / max(60.0, BUDGET_S)
 
 
 def report_models():
-    """One notice listing the strong models each provider offers right now (for the run log / report)."""
-    want = ("deepseek", "qwen3-235b", "405b", "kimi", "mistral-large", "gpt-4", "gpt-oss", "llama-4", "gemini", "grok")
-    parts = []
-    for name, base, env in (("gemini", GEM, "GEMINI_API_KEY"), ("nvidia", NV, "NVIDIA_API_KEY"), ("groq", GROQ, "GROQ_API_KEY")):
-        key = os.environ.get(env)
-        if not key:
-            parts.append(f"{name}: no key")
-            continue
-        ids = [i for i in list_models(base, key) if any(w in i.lower() for w in want)]
-        parts.append(f"{name}: {', '.join(ids[:14]) or 'none listed'}")
-    print("::notice title=models available::" + " | ".join(parts)[:3500], flush=True)
-    print("writer order:", [f"{c[0]}:{c[3]}" for c in candidates("write")], flush=True)
-    print("editor order:", [f"{c[0]}:{c[3]}" for c in candidates("edit")], flush=True)
+    L.ensure()
+    print(f"::notice title=local llm::{L.model_name()} via llama-server (ctx {L.CTX}); writing budget "
+          f"{BUDGET_S / 60:.0f} min", flush=True)
 
 
 def chat(prompt, system, validate, max_tokens=9000, tries_per_model=1, label="", effort="low", rounds=2, role="write"):
-    """Try live models in order until one returns JSON that passes validate(obj) -> obj (raise to reject).
-    If every model fails (rate limits / timeouts), wait a minute and go round once more."""
-    last = None
-    for rnd in range(rounds):
-        try:
-            return _chat_once(prompt, system, validate, max_tokens, tries_per_model, label, effort, role)
-        except RuntimeError as e:
-            last = e
-            if rnd + 1 < rounds:
-                print(f"::warning title=llm::{label}: every model failed, retrying in 60 s", flush=True)
-                _DEAD.clear()
-                time.sleep(60)
-    raise last
-
-
-def _chat_once(prompt, system, validate, max_tokens, tries_per_model, label, effort, role):
-    cands = candidates(role)
-    if not cands:
-        raise SystemExit("No LLM keys (GEMINI_API_KEY / GROQ_API_KEY / NVIDIA_API_KEY / NARA_API_KEY)")
+    """Ask the local model until its JSON passes validate(obj) -> obj (raise to reject). Each rejected answer is sent
+    back with the reason, so the model can fix it. Returns (obj, "local:<model>")."""
+    attempts = 1 + tries_per_model + (1 if rounds > 1 else 0)
+    if budget_frac() > 0.9:
+        attempts = min(attempts, 2)
+    base_t = 0.8 if role == "write" else 0.4
+    msgs = [{"role": "system", "content": system}, {"role": "user", "content": prompt}]
     errs = []
-    for prov, base, key, model in cands:
-        for attempt in range(tries_per_model + 1):
-            cap = {"groq": 8000, "gemini": 30000}.get(prov, max_tokens)
-            body = {"model": model, "temperature": 0.8 if role == "write" else 0.4, "max_tokens": min(max_tokens, cap),
-                    "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
-                    "response_format": {"type": "json_object"}}
-            if "gpt-oss" in model:
-                body["reasoning_effort"] = effort
-            if prov == "gemini":   # thinking tokens count against max_tokens: give room, keep thinking light
-                body["max_tokens"] = max(16000, min(max_tokens * 2, 30000))
-                if "flash" in model:
-                    body["reasoning_effort"] = "low"
-            if "qwen3" in model and prov != "groq":
-                body["chat_template_kwargs"] = {"thinking": False}
-            t0 = time.time()
-            hdr = {"Content-Type": "application/json", "Authorization": f"Bearer {key}", "User-Agent": "bouncebhai-long"}
-            tmo = {"groq": 240, "gemini": 300, "nvidia": 180}.get(prov, 600)
-            try:
-                req = urllib.request.Request(base + "/chat/completions", data=json.dumps(body).encode(), headers=hdr)
-                try:
-                    raw = urllib.request.urlopen(req, timeout=tmo).read().decode("utf-8", "replace")
-                except urllib.error.HTTPError as e:
-                    det = e.read().decode("utf-8", "replace")[:400]
-                    if e.code in (400, 422) and "response_format" in det:
-                        body.pop("response_format")
-                        req = urllib.request.Request(base + "/chat/completions", data=json.dumps(body).encode(), headers=hdr)
-                        raw = urllib.request.urlopen(req, timeout=tmo).read().decode("utf-8", "replace")
-                    elif e.code == 429:
-                        m = re.search(r"try again in (?:(\d+)m)?([\d.]+)(ms|s)", det) or re.search(r"wait (\d+) seconds", det)
-                        if m and m.re.pattern.startswith("wait"):
-                            wait = float(m.group(1))
-                        else:
-                            wait = (int(m.group(1) or 0) * 60 + float(m.group(2)) / (1000 if m.group(3) == "ms" else 1)) if m else 20
-                        if wait <= 130 and attempt < tries_per_model:
-                            print(f"  {label} {prov}:{model} rate-limited, waiting {wait:.0f}s", flush=True)
-                            time.sleep(wait + 1)
-                            continue
-                        _DEAD.add((prov, model))
-                        raise RuntimeError(f"HTTP 429 {det[:160]}")
-                    else:
-                        if e.code in (401, 403, 404):
-                            _DEAD.add((prov, model))
-                        raise RuntimeError(f"HTTP {e.code} {det[:200]}")
-                content = json.loads(raw)["choices"][0]["message"].get("content") or ""
-                obj = validate(extract_json(content))
-                print(f"  {label} ok: {prov}:{model} in {time.time() - t0:.0f}s", flush=True)
-                return obj, f"{prov}:{model}"
-            except Exception as e:
-                if isinstance(e, (TimeoutError, ConnectionError, urllib.error.URLError)) or "Remote end closed" in str(e) \
-                        or "timed out" in str(e):
-                    _DEAD.add((prov, model))   # run 41869713268: nvidia mistral-large-4 hung ~4 min on every call
-                msg = f"{prov}:{model}: {str(e)[:220]}"
-                errs.append(msg)
-                print(f"::warning title=llm {label}::{msg[:300]}", flush=True)
-                break
-    raise RuntimeError(f"all models failed for {label}: " + " | ".join(errs[-6:]))
+    for k in range(attempts):
+        t0 = time.time()
+        try:
+            raw = L.chat(msgs, temperature=min(1.0, base_t + 0.1 * k), max_tokens=max_tokens, json=True,
+                         label=f"{label} #{k + 1}")
+            obj = validate(extract_json(raw))
+            print(f"  {label} ok: local in {time.time() - t0:.0f}s", flush=True)
+            return obj, "local:" + L.model_name()
+        except Exception as e:
+            errs.append(str(e)[:220])
+            print(f"::warning title=llm {label}::attempt {k + 1}: {str(e)[:300]}", flush=True)
+            # second try: same prompt + the reason the last answer was rejected (short, so it does not eat the context)
+            msgs = [{"role": "system", "content": system},
+                    {"role": "user", "content": prompt + "\n\nIMPORTANT: a previous answer was rejected because: "
+                     + str(e)[:300] + ". Fix that and reply with the complete JSON again."}]
+    raise RuntimeError(f"local model failed for {label}: " + " | ".join(errs[-3:]))
 
 
 # ======================================================================================== validation helpers
@@ -867,7 +741,11 @@ def main(out, lang):
                                                props=PROPS, exprs=EXPRS, guide=LANG_GUIDE[lang], title_ex=TITLE_EX[lang],
                                                moral_ex=MORAL_EX[lang]),
                                 sysmsg, lambda x: validate_outline(x, lang), max_tokens=7000, tries_per_model=1, label="outline")
-    o, issues, stages["review"] = review_outline(o, lang, lang_name, script_hint)
+    if os.environ.get("LONG_REVIEW", "1") != "0" and budget_frac() < 0.15:
+        o, issues, stages["review"] = review_outline(o, lang, lang_name, script_hint)
+    else:
+        issues, stages["review"] = [], None
+        print("::notice title=review::outline review skipped (time budget / LONG_REVIEW=0)", flush=True)
     if issues:
         print("::notice title=outline review::" + " | ".join(issues)[:900], flush=True)
     ids = {c["id"]: c for c in o["characters"]}
@@ -916,6 +794,10 @@ def main(out, lang):
         models.append(m)
         stages["dialogue"].append(m)
         short = [i for i in rng_ if sum(len(l["text"]) for l in got[i]) < 0.7 * chars_target]
+        pace = (rng_[-1] + 1) / n * 0.85    # share of the budget we may have used by the end of this batch
+        if short and budget_frac() > min(0.8, pace):
+            print(f"::notice title=expand::skipped for scenes {short} (behind the time budget)", flush=True)
+            short = []
         if short:   # one expansion pass for scenes that came out too short
             cur = {i: got[i] for i in short}
             ep = EXPAND.format(lang_name=lang_name, script_hint=script_hint, title=o["title"], chars=chars_desc,
@@ -933,7 +815,11 @@ def main(out, lang):
             except Exception as e:
                 print(f"::warning title=expand::could not lengthen scenes {short}: {str(e)[:200]}", flush=True)
         # native editor: a second model rewrites every line into natural spoken language and flags nonsense
-        ch, fl, em = edit_lines(got, rng_, scenes, o, lang, lang_name, script_hint, chars_desc)
+        if os.environ.get("LONG_EDITOR", "1") != "0" and budget_frac() < min(0.8, pace):
+            ch, fl, em = edit_lines(got, rng_, scenes, o, lang, lang_name, script_hint, chars_desc)
+        else:
+            ch, fl, em = 0, [], None
+            print(f"::notice title=editor::native editor skipped for scenes {rng_} (time budget)", flush=True)
         edited += ch
         flags += fl
         if em:
@@ -987,7 +873,7 @@ def main(out, lang):
     for k in ("title", "thumbnail_text", "moral"):
         story[k] = fix_words(story[k], lang)
     # ---- length window 9-10 min: lengthen the shortest scenes once if short, drop filler lines if long
-    if real_minutes(story, lang) < MIN_REAL:
+    if real_minutes(story, lang) < MIN_REAL and budget_frac() < 0.85:
         short = sorted(range(n), key=lambda i: sum(len(l["text"]) for l in story["scenes"][i]["lines"]))[:3]
         short = sorted(i for i in short if not story["scenes"][i].get("moral_card"))
         ep = EXPAND.format(lang_name=lang_name, script_hint=script_hint, title=o["title"], chars=chars_desc,
@@ -1009,6 +895,8 @@ def main(out, lang):
     if trimmed:
         print(f"::notice title=trim::dropped {trimmed} filler lines to stay under {MAX_REAL} min", flush=True)
     story["estimated_minutes"] = round(real_minutes(story, lang), 2)
+    story["llm_minutes"] = round((time.time() - T_START) / 60, 1)
+    print("::notice title=local llm::" + L.summary(), flush=True)
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     json.dump(story, open(out, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"::notice title=story::{story['title']} ({story['title_en']}) | moral: {story['moral']} ({story['moral_en']}) | "

@@ -138,7 +138,7 @@ Configure in **Settings → Secrets and variables → Actions**:
 | `YT_REFRESH_TOKEN` | ✅ (for upload) | YouTube OAuth refresh token |
 | `YT_CHANNEL_ID` | Recommended | Safety check: abort if credentials target a different channel |
 | `MY_VOICE_KEY` | Optional | Unlocks encrypted voice/token assets when used by enabled paths |
-| `NARA_API_KEY`, `NVIDIA_API_KEY`, `GROQ_API_KEY` | Optional | API keys for specific scripts/paths when configured |
+| `GROQ_API_KEY` | Optional | Only the agent's vision check of a rendered Short. All TEXT (stories, comment replies, autofix/agent) comes from a local LLM: `scripts/setup_llm.sh` + `scripts/local_llm.py` (llama.cpp + Gemma 3 12B, no key). `NARA_API_KEY` / `NVIDIA_API_KEY` are no longer used. |
 | `NTFY_TOPIC` | Optional | ntfy notifications (see `scripts/guard.py`) |
 
 > `scripts/upload.py` skips upload cleanly if YouTube creds are missing (useful for local/dev runs).

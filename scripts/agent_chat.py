@@ -3,7 +3,8 @@
 relevant code, patches it (scripts/, engine/, docs/ only), pushes to main and replies. The conversation lives in
 chat.json on the orphan `data` branch so the dashboard can show it.
 
-env: MESSAGE, GH_TOKEN, GITHUB_REPOSITORY, LLM keys (same as autofix.py)
+env: MESSAGE, GH_TOKEN, GITHUB_REPOSITORY; text model = local llama-server (scripts/setup_llm.sh);
+     GROQ_API_KEY optional, only for the vision check of a rendered Short
 """
 import json, os, re, subprocess, sys, time, urllib.error
 
@@ -11,28 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from write_story import _post_json, extract_json   # noqa: E402
 
 
-_MODELS = {}
-def list_models(base, key):
-    """Model ids a provider currently serves (cached). Providers retire models often, so pick from the live list."""
-    if base not in _MODELS:
-        import urllib.request
-        try:
-            r = urllib.request.Request(base + "/models", headers={"Authorization": f"Bearer {key}", "User-Agent": "bouncebhai-agent"})
-            _MODELS[base] = [m["id"] for m in json.loads(urllib.request.urlopen(r, timeout=30).read())["data"]]
-        except Exception as e:
-            print("model list failed:", base, str(e)[:120], flush=True); _MODELS[base] = []
-        print("models at", base, ":", len(_MODELS[base]), flush=True)
-    return _MODELS[base]
-
-def pick_models(ids, prefs):
-    out = []
-    for p in prefs:
-        out += [i for i in ids if p in i.lower() and i not in out]
-    return out
-
-GROQ, NV = "https://api.groq.com/openai/v1", "https://integrate.api.nvidia.com/v1"
-TEXT_PREFS = ["gpt-oss-120b", "kimi-k2", "qwen3", "llama-4-maverick", "deepseek-v", "gpt-oss-20b", "llama-3.3-70b", "llama-4-scout"]
-VISION_PREFS = ["llama-4-maverick", "llama-4-scout", "qwen2.5-vl", "qwen3-vl", "vision", "gemma-3", "phi-4-multimodal", "nemotron-nano-vl", "-vl"]
+GROQ = "https://api.groq.com/openai/v1"   # only for the optional vision check (groq_vision); text is local
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "sniff-yt/Bounce-Bhai-Shorts")
 MSG = (os.environ.get("MESSAGE") or "").strip()[:2000]
@@ -60,34 +40,17 @@ def save_chat(chat):
 
 
 def llm(prompt, sysmsg="You are a careful senior Python engineer. Reply with strictly valid JSON only."):
-    def oai(url, key, model, extra=None, limit=None):
-        body = {"model": model, "temperature": 0.2, "max_tokens": 7000,
-                "messages": [{"role": "system", "content": sysmsg},
-                             {"role": "user", "content": prompt[-limit:] if limit else prompt}]}
-        body.update(extra or {})
-        raw = _post_json(url, {"Content-Type": "application/json", "Authorization": f"Bearer {key}",
-                               "User-Agent": "bouncebhai-agent"}, body, 100)
-        return extract_json(json.loads(raw)["choices"][0]["message"]["content"])
-    tries = []
-    if os.environ.get("GROQ_API_KEY"):
-        k = os.environ["GROQ_API_KEY"]
-        for m in pick_models(list_models(GROQ, k), TEXT_PREFS)[:4]:
-            ex = {"reasoning_effort": "low"} if "gpt-oss" in m else None
-            tries.append(("groq " + m, lambda m=m, ex=ex: oai(GROQ + "/chat/completions", k, m, extra=ex, limit=15000)))
-    if os.environ.get("NVIDIA_API_KEY"):
-        k2 = os.environ["NVIDIA_API_KEY"]
-        for m in pick_models(list_models(NV, k2), TEXT_PREFS)[:3]:
-            tries.append(("nvidia " + m, lambda m=m: oai(NV + "/chat/completions", k2, m)))
-    if os.environ.get("NARA_API_KEY"):
-        tries.append(("nara", lambda: oai("https://router.bynara.id/v1/chat/completions", os.environ["NARA_API_KEY"], "laguna-s-2.1")))
-    errs = []
-    for name, fn in tries:
-        try:
-            out = fn(); print("LLM:", name, flush=True); return out
-        except Exception as e:
-            d = e.read().decode()[:200] if isinstance(e, urllib.error.HTTPError) else str(e)[:200]
-            errs.append(f"{name}: {d}"); print("LLM failed:", name, d, flush=True)
-    raise RuntimeError("no AI model answered (" + " | ".join(errs)[:400] + ")")
+    """Local model only (scripts/local_llm.py: llama.cpp + Gemma 3 12B, no API keys). Keeps the END of long prompts
+    (the user's request and the latest context), like the old per-provider limits did."""
+    import local_llm as L
+    limit = int(os.environ.get("AGENT_PROMPT_CHARS", "30000"))
+    try:
+        out = L.chat_json([{"role": "system", "content": sysmsg}, {"role": "user", "content": prompt[-limit:]}],
+                          temperature=0.2, max_tokens=5000, label="agent")
+        print("LLM: local", L.model_name(), flush=True)
+        return out
+    except Exception as e:
+        raise RuntimeError("the local AI model did not answer (" + str(e)[:400] + ")")
 
 
 def apply(edits):

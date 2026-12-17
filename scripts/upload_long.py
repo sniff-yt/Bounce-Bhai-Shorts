@@ -70,9 +70,18 @@ def build(story):
     desc = [story.get("description", "").strip(), "", f"✨ {MORAL[lang]}: {story['moral']}", ""]
     if chap:
         desc += [f"⏱️ {CHAPTERS[lang]}:"] + chap + [""]
-    desc += [SUB[lang], FOOT[lang], "", HASH[lang]]
+    hashtags = HASH[lang]
+    try:   # daily viral mix: 3 evergreen + 4 trending-in-India tags, rotated per upload (scripts/trending_tags.py)
+        import trending_tags as TT
+        hashtags = TT.hashtag_line(lang, HASH[lang], story.get("title_en") or story.get("theme") or "",
+                                   n_evergreen=3, n_trending=4)
+    except Exception as e:   # tagging never blocks an upload
+        print("trending tags unavailable:", e)
+    desc += [SUB[lang], FOOT[lang], "", hashtags]
+    trend_words = [t.lstrip("#") for t in hashtags.split() if t not in HASH[lang].split()]
     tags = list(dict.fromkeys((story.get("tags") or []) + ["moral story", "moral stories", "kahani", "cartoon",
-                                                             "animated story", f"{LANG_NAME[lang].lower()} stories", "bounce bhai"]))
+                                                             "animated story", f"{LANG_NAME[lang].lower()} stories", "bounce bhai"]
+                          + trend_words))
     while len(",".join(tags)) > 480:
         tags.pop()
     body = {"snippet": {"title": title + suffix, "description": "\n".join(desc)[:4900], "tags": tags, "categoryId": "1",

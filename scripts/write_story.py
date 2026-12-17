@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate a Bounce Bhai story using NaraRouter, NVIDIA NIM, Groq, GitHub Models, or Gemini fallback."""
+"""Generate a Bounce Bhai story with the local LLM (scripts/local_llm.py, llama.cpp + Gemma 3 12B; no API keys)."""
 
 import json
 import os
@@ -17,40 +17,9 @@ import insights as INS
 
 HIST = os.path.join(ROOT, "data", "history.json")
 
-# NaraRouter (OpenAI-compatible). Free tier: 15 req/min, 7M tokens/day.
-NARA_API_URL = os.environ.get("NARA_API_URL", "https://router.bynara.id/v1/chat/completions")
-# Comma-separated, tried in order. Override with NARA_MODELS if the aliases differ
-# (check GET https://router.bynara.id/v1/models with your key).
-NARA_MODELS = [
-    m.strip()
-    for m in os.environ.get("NARA_MODELS", "laguna-s-2.1,nemotron-3.5-lightning-free").split(",")
-    if m.strip()
-]
-# none/minimal/low/medium/high/xhigh/max. Ignored by non-reasoning models.
-NARA_REASONING = os.environ.get("NARA_REASONING", "none")
-
-# NVIDIA NIM (build.nvidia.com, OpenAI-compatible). Key looks like nvapi-...
-NVIDIA_API_URL = os.environ.get("NVIDIA_API_URL", "https://integrate.api.nvidia.com/v1/chat/completions")
-# Comma-separated, tried in order. Pick any chat model from build.nvidia.com.
-NVIDIA_MODELS = [
-    m.strip()
-    for m in os.environ.get(
-        "NVIDIA_MODELS",
-        "mistralai/mistral-large-2-instruct,deepseek-ai/deepseek-v4.1-flash,moonshotai/kimi-k2.6,nvidia/nemotron-3-super-120b-a12b"
-    ).split(",")
-    if m.strip()
-]
-
-GROQ_API_URL = os.environ.get("GROQ_API_URL", "https://api.groq.com/openai/v1/chat/completions")
-GROQ_MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
-
-GITHUB_MODELS_URL = "https://models.github.ai/inference/chat/completions"
-GITHUB_MODEL = "openai/gpt-4o-mini"
-
-GEMINI_API_URL = os.environ.get(
-    "GEMINI_API_URL",
-    "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
-)
+# All text comes from the LOCAL model (scripts/local_llm.py: llama.cpp llama-server + Gemma 3 12B, no API keys).
+# The cloud writers (NaraRouter / NVIDIA NIM / Groq / GitHub Models / Gemini) were removed on 2026-12-17.
+import local_llm as LLM  # noqa: E402
 
 GENRES = getattr(
     SP, "GENRES",
@@ -202,161 +171,23 @@ def _post_json(url, headers, payload, timeout):
         return response.read().decode("utf-8", errors="replace")
 
 
-def call_openai_compatible(url, api_key, model, prompt, provider_name,
-                           max_tokens=2048, timeout=60, extra=None):
-    payload = {
-        "model": model,
-        "messages": [
-            {
-                "role": "system",
-                "content": "You are a 3D animated shorts writer. Always return strictly valid JSON matching the requested schema."
-            },
-            {
-                "role": "user",
-                "content": prompt
-            }
-        ],
-        "response_format": {"type": "json_object"},
-        "temperature": 0.7,
-        "max_tokens": max_tokens
-    }
-    if extra:
-        payload.update(extra)
-
-    headers = {
-        "Content-Type": "application/json",
-        "Authorization": f"Bearer {api_key}",
-        "User-Agent": "bouncebhai/2.0"
-    }
-
-    llm_log(provider_name, model, payload["messages"][0]["content"], prompt)
+def post_story(prompt, system="You are a 3D animated shorts writer. Always return strictly valid JSON matching the "
+                                "requested schema.", max_tokens=3000, temperature=0.7):
+    """Ask the local model for one JSON object (kept under this name: reply_comments.py and main() call it)."""
+    model = "local"
     try:
-        try:
-            body = _post_json(url, headers, payload, timeout)
-        except urllib.error.HTTPError as exc:
-            # Some gateways/models reject response_format; retry once without it.
-            if exc.code == 400 and "response_format" in payload:
-                payload.pop("response_format")
-                body = _post_json(url, headers, payload, timeout)
-            else:
-                raise
-    except urllib.error.HTTPError as exc:
-        details = exc.read().decode("utf-8", errors="replace")
-        llm_log(None, None, state="failed", error=f"HTTP {exc.code}: {details[:200]}", t2=time.time())
-        raise RuntimeError(f"{provider_name} HTTP {exc.code}: {details[:500]}") from exc
-    except urllib.error.URLError as exc:
-        llm_log(None, None, state="failed", error=f"connection failed: {exc}"[:200], t2=time.time())
-        raise RuntimeError(f"{provider_name} connection failed: {exc}") from exc
-
-    data = json.loads(body)
-    choices = data.get("choices") or []
-    if not choices:
-        raise RuntimeError(f"{provider_name} returned no choices")
-
-    content = choices[0].get("message", {}).get("content", "")
-    llm_log(None, None, state="done", response=content or "", t2=time.time(),
-            usage=data.get("usage") or {})
-    if not (content or "").strip():
-        raise RuntimeError(f"{provider_name} returned empty content (reasoning ate the token budget?)")
-    return extract_json(content)
-
-
-def call_gemini(api_key, url, prompt):
-    # Ensure deprecated/invalid model URLs are upgraded to gemini-2.5-flash
-    if "gemini-3.1-flash-lite:" in url:
-        url = url.replace("gemini-3.1-flash-lite:", "gemini-2.5-flash:")
-
-    payload = {
-        "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {"responseMimeType": "application/json"}
-    }
-
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Content-Type": "application/json",
-            "User-Agent": "bouncebhai/2.0",
-            "x-goog-api-key": api_key,
-        },
-        method="POST"
-    )
-
-    llm_log("Gemini", url.split("/models/")[-1].split(":")[0], "", prompt)
+        model = LLM.model_name() if LLM.healthy() else "local"
+    except Exception:
+        pass
+    llm_log("local", model, system, prompt)
     try:
-        with urllib.request.urlopen(req, timeout=90) as response:
-            body = response.read().decode("utf-8", errors="replace")
-    except urllib.error.HTTPError as exc:
-        details = exc.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"Gemini HTTP {exc.code}: {details[:500]}") from exc
-
-    data = json.loads(body)
-    candidates = data.get("candidates") or []
-    if not candidates:
-        raise RuntimeError("Gemini returned no candidates")
-    parts = candidates[0].get("content", {}).get("parts", [])
-    text = parts[0].get("text", "") if parts else ""
+        text = LLM.chat([{"role": "system", "content": system}, {"role": "user", "content": prompt}],
+                        temperature=temperature, max_tokens=max_tokens, json=True, label="story")
+    except Exception as exc:
+        llm_log(None, None, state="failed", error=str(exc)[:200], t2=time.time())
+        raise
     llm_log(None, None, state="done", response=text, t2=time.time())
     return extract_json(text)
-
-
-def post_story(prompt):
-    """Try NaraRouter (laguna -> nemotron) -> NVIDIA NIM -> Groq -> GitHub Models -> Gemini."""
-    errors = []
-
-    nara_key = (os.environ.get("NARA_API_KEY") or "").strip()
-    if nara_key:
-        for model in NARA_MODELS:
-            try:
-                return call_openai_compatible(
-                    NARA_API_URL, nara_key, model, prompt, f"NaraRouter({model})",
-                    max_tokens=4096, timeout=90,
-                    extra={"reasoning_effort": NARA_REASONING},
-                )
-            except Exception as exc:
-                errors.append(str(exc))
-                print(f"NaraRouter model {model} failed: {exc}", flush=True)
-
-    nvidia_key = (os.environ.get("NVIDIA_API_KEY") or "").strip()
-    if nvidia_key:
-        for model in NVIDIA_MODELS:
-            try:
-                return call_openai_compatible(
-                    NVIDIA_API_URL, nvidia_key, model, prompt, f"NVIDIA({model})",
-                    max_tokens=4096, timeout=90,
-                )
-            except Exception as exc:
-                errors.append(str(exc))
-                print(f"NVIDIA model {model} failed: {exc}", flush=True)
-
-    groq_key = (os.environ.get("GROQ_API_KEY") or "").strip()
-    if groq_key:
-        for gmodel, gextra in ((GROQ_MODEL, {"reasoning_effort": "low"}), ("llama-3.3-70b-versatile", None)):
-            try:
-                return call_openai_compatible(GROQ_API_URL, groq_key, gmodel, prompt, f"Groq({gmodel})",
-                                              max_tokens=6000, timeout=90, extra=gextra)
-            except Exception as exc:
-                errors.append(str(exc))
-                print(f"Groq model {gmodel} failed: {exc}", flush=True)
-
-    gh_token = (os.environ.get("GITHUB_TOKEN") or "").strip()
-    if gh_token:
-        try:
-            return call_openai_compatible(GITHUB_MODELS_URL, gh_token, GITHUB_MODEL, prompt, "GitHub Models")
-        except Exception as exc:
-            errors.append(str(exc))
-
-    gemini_key = (os.environ.get("GEMINI_API_KEY") or "").strip()
-    if gemini_key:
-        try:
-            return call_gemini(gemini_key, GEMINI_API_URL, prompt)
-        except Exception as exc:
-            errors.append(str(exc))
-
-    if not errors:
-        raise SystemExit("No API keys found (set NARA_API_KEY, NVIDIA_API_KEY, GROQ_API_KEY, GITHUB_TOKEN, or GEMINI_API_KEY)")
-
-    raise RuntimeError(" | ".join(errors))
 
 
 def validate_with_reason(story):

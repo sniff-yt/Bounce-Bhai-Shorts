@@ -20,7 +20,7 @@ permissions:
 jobs:
   stats:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 30   # LLM cache restore ~2 min + model load + CPU replies
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -38,6 +38,7 @@ jobs:
           git fetch -q origin data 2>/dev/null && git show origin/data:stats.json > /tmp/data/stats.json 2>/dev/null || true
           git show origin/data:replied.json > /tmp/data/replied.json 2>/dev/null || true
           git show origin/data:chat.json > /tmp/data/chat.json 2>/dev/null || true
+          git show origin/data:trending_tags.json > /tmp/data/trending_tags.json 2>/dev/null || true
           cd scripts && python stats.py /tmp/data/stats.json
       - name: Game link in the channel bio
         continue-on-error: true
@@ -47,6 +48,33 @@ jobs:
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           MY_VOICE_KEY: ${{ secrets.MY_VOICE_KEY }}
         run: cd scripts && python channel_bio.py
+      - name: Daily trending hashtags (YouTube India, ~4 quota units, only when older than a day)
+        continue-on-error: true
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          MY_VOICE_KEY: ${{ secrets.MY_VOICE_KEY }}
+        run: |
+          [ -s /tmp/data/trending_tags.json ] || rm -f /tmp/data/trending_tags.json
+          python scripts/trending_tags.py refresh --out /tmp/data/trending_tags.json --if-stale
+      # Local text LLM (no API keys): llama.cpp + Gemma 3 12B it Q4_K_M (~7.3 GB), cached across runs
+      - name: Restore the local LLM (cache)
+        id: llmcache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/bb-llm
+          key: bb-llm-${{ runner.os }}-b13401-google_gemma-3-12b-it-Q4_K_M
+      - name: Local LLM (download if missing, llama-server starts on the first new comment)
+        continue-on-error: true
+        run: bash scripts/setup_llm.sh
+      - name: Save the local LLM (cache)
+        if: steps.llmcache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/bb-llm
+          key: bb-llm-${{ runner.os }}-b13401-google_gemma-3-12b-it-Q4_K_M
       - name: Reply to new comments (Hinglish, AI)
         continue-on-error: true
         env:
@@ -55,11 +83,7 @@ jobs:
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           MY_VOICE_KEY: ${{ secrets.MY_VOICE_KEY }}
           VOICE_KEY: ${{ secrets.VOICE_KEY }}
-          NARA_API_KEY: ${{ secrets.NARA_API_KEY }}
-          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NARA_MODELS: "laguna-s-2.1,nemotron-3.5-lightning-free"
         run: |
           if [ -f voice/keys.env.enc ] && [ -n "$VOICE_KEY" ]; then
             openssl enc -d -aes-256-cbc -pbkdf2 -in voice/keys.env.enc -pass env:VOICE_KEY > /tmp/keys.env || true
@@ -70,6 +94,6 @@ jobs:
       - name: Publish to the data branch
         run: |
           cd /tmp/data && git init -q -b data
-          git -c user.name=bouncebhai-bot -c user.email=bot@users.noreply.github.com add stats.json replied.json $(ls chat.json 2>/dev/null) 2>/dev/null || git -c user.name=bouncebhai-bot -c user.email=bot@users.noreply.github.com add stats.json
+          git -c user.name=bouncebhai-bot -c user.email=bot@users.noreply.github.com add stats.json replied.json $(ls chat.json trending_tags.json 2>/dev/null) 2>/dev/null || git -c user.name=bouncebhai-bot -c user.email=bot@users.noreply.github.com add stats.json
           git -c user.name=bouncebhai-bot -c user.email=bot@users.noreply.github.com commit -qm "stats $(date -u +%FT%TZ)"
           git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" data:data

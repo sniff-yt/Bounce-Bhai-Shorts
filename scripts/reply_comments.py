@@ -61,7 +61,8 @@ def main(path):
             if re.search(r"https?://|www\.", text):
                 done.add(cid); continue
             try:
-                out = WS.post_story(PROMPT.format(title=title, text=text, lang=lang_of(text)))
+                out = WS.post_story(PROMPT.format(title=title, text=text, lang=lang_of(text)), max_tokens=160,
+                                    system="You reply to YouTube comments. Reply with strictly valid JSON only.")
             except Exception as e:
                 print("AI failed:", e); break
             done.add(cid)

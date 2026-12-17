@@ -37,6 +37,8 @@ PY
 else
   run python scripts/write_long_story.py "$J" "$LANG_CODE"
 fi
+# the local LLM (llama-server, ~8 GB RAM) is done once the story is written: free the RAM for voices + render
+python scripts/local_llm.py stop >/dev/null 2>&1 || true
 [ "$PUBLISH" = "sample" ] && run python scripts/long_sample.py "$J"
 echo "::notice title=timing::story $((SECONDS - T))s"; T=$SECONDS
 run python scripts/long_voice.py "$J"

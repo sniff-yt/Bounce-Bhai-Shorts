@@ -95,7 +95,16 @@ if c.get("format") == "promo":
             "te": "భాయ్ డ్రైవ్: బౌన్స్ భాయ్ సొంత ఫ్రీ కార్ పార్కింగ్ గేమ్. ఆండ్రాయిడ్ + బ్రౌజర్, ఆఫ్‌లైన్, యాడ్స్ లేవు."}
 GAME_URL = os.environ.get("BB_GAME_URL", "https://sniff-yt.github.io/Bounce-Bhai-Shorts/game/")
 FOOT = {k: f"{v}\n🎮 Bhai Drive FREE game: {GAME_URL}" for k, v in FOOT.items()}
-tags_line = c.get("hashtags") or f"#shorts #animation #story {c.get('genre_tag', '#facts')}"
+_base_tags = c.get("hashtags") or f"#shorts #animation #story {c.get('genre_tag', '#facts')}"
+try:   # daily viral mix: 3 evergreen (#shorts first) + 4 trending-in-India tags, rotated per upload
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import trending_tags as _TT
+    tags_line = _TT.hashtag_line("short", _base_tags, c.get("topic") or (c.get("yt_title") or {}).get("en", "") or
+                                 c.get("title", ""), n_evergreen=3, n_trending=4)
+except Exception as _e:   # tagging never blocks an upload
+    print("trending tags unavailable:", _e)
+    tags_line = _base_tags
+_trend_words = [t.lstrip("#") for t in tags_line.split() if t.lower() not in _base_tags.lower()]
 SUB = {"hi_roman": "🔔 Subscribe karo: roz naye physics races & challenges 👉 https://www.youtube.com/@bouncebhaiofficial?sub_confirmation=1",
        "hi": "🔔 सब्सक्राइब करो: रोज़ नई फिज़िक्स रेस और चैलेंज 👉 https://www.youtube.com/@bouncebhaiofficial?sub_confirmation=1",
        "en": "🔔 Subscribe for a new physics race & challenge every day 👉 https://www.youtube.com/@bouncebhaiofficial?sub_confirmation=1",
@@ -131,7 +140,7 @@ body = {
     "snippet": {
         "title": yt_t["hi_roman"][:95],
         "description": desc("hi_roman"),
-        "tags": c.get("tags", [])[:12],
+        "tags": list(dict.fromkeys(c.get("tags", [])[:12] + _trend_words))[:16],
         "categoryId": "24",
         "defaultLanguage": "hi",
         "defaultAudioLanguage": "hi",
