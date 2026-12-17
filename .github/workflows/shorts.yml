@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       format:
-        description: 'Force a format (race, sim, promo, multiply); empty = auto'
+        description: 'Force a format (race, sim, elim, promo, multiply); empty = auto'
         required: false
         default: ''
 
@@ -103,6 +103,21 @@ jobs:
             sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core libgl1 libegl1 libfontconfig1 libx11-6
             ffprobe -version | head -1
           } 2>&1 | python3 scripts/live.py tee "apt-get install ffmpeg"
+
+      - name: Cache Godot (elimination race, 3D)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/godot
+          key: godot-4.8-stable-${{ runner.os }}-${{ runner.arch }}
+
+      # Godot renders the elimination race in Movie Maker mode on Mesa llvmpipe (no GPU) under Xvfb.
+      # A failed install never fails the run: make_short.sh falls back to the classic sim_race.py race.
+      - name: Godot + software GL (only used by the elimination race)
+        run: |
+          {
+            sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglu1-mesa libxcursor1 libxinerama1 libxrandr2 libxi6
+            echo "GODOT_BIN=$(bash scripts/setup_godot.sh)" >> "$GITHUB_ENV"
+          } 2>&1 | python3 scripts/live.py tee "install Godot 4 + Mesa" || echo "::warning::Godot install failed - elim falls back to classic race"
 
       - name: Python packages (race / ball-escape / promo only need these)
         run: |

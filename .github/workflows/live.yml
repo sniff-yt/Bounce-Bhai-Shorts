@@ -78,6 +78,19 @@ jobs:
           mkdir -p live/gen
           python -m grpc_tools.protoc -Ilive --python_out=live/gen --grpc_python_out=live/gen live/stream_list.proto
 
+      - name: Cache Godot (elimination races, 3D)
+        if: env.SKIP != '1'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/godot
+          key: godot-4.8-stable-${{ runner.os }}-${{ runner.arch }}
+
+      - name: Install Godot + software GL (Mesa llvmpipe, Xvfb)
+        if: env.SKIP != '1'
+        run: |
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglu1-mesa libxcursor1 libxinerama1 libxrandr2 libxi6
+          echo "GODOT_BIN=$(bash scripts/setup_godot.sh)" >> "$GITHUB_ENV" || echo "::warning::Godot install failed - live stream uses classic races only"
+
       - name: Go live
         if: env.SKIP != '1'
         env:

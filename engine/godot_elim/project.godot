@@ -1,0 +1,32 @@
+; Bounce Bhai elimination race renderer (engine/elim_race.py drives it in Movie Maker mode). No export needed.
+config_version=5
+
+[application]
+
+config/name="Bounce Bhai Elimination Race"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.8", "GL Compatibility")
+
+[display]
+
+window/size/viewport_width=1080
+window/size/viewport_height=1920
+window/vsync/vsync_mode=0
+
+[editor]
+
+movie_writer/mjpeg_quality=0.93
+movie_writer/fps=30
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+common/physics_ticks_per_second=60
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+anti_aliasing/quality/msaa_3d=1
+lights_and_shadows/directional_shadow/size=2048
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=1

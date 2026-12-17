@@ -27,6 +27,10 @@ prepare_models() {
       live stage "Setting up a 3-ball race" --pct 5
       python scripts/make_race.py "out/$NAME.json"
       ;;
+    elim)
+      live stage "Setting up an elimination race" --pct 5
+      python scripts/make_elim.py "out/$NAME.json"
+      ;;
     multiply)
       live stage "Setting up a ball-multiply challenge" --pct 5
       python scripts/make_multiply.py "out/$NAME.json"
@@ -69,6 +73,21 @@ animate_and_post() {
     python engine/sim_race.py "out/$NAME.json"
     cp "out/$NAME.mp4" "out/${NAME}_final.mp4"
     echo "::notice title=timing::render race $((SECONDS - T))s; $(cat "out/$NAME.mp4.json" 2>/dev/null)"
+  elif [ "$FORMAT" = "elim" ]; then
+    live stage "Rendering the 3D elimination race (Godot)" --pct 40
+    if python engine/elim_race.py "out/$NAME.json"; then
+      cp "out/$NAME.mp4" "out/${NAME}_final.mp4"
+      echo "::notice title=timing::render elim (godot) $((SECONDS - T))s; $(cat "out/$NAME.mp4.json" 2>/dev/null)"
+    else
+      # Godot failed (binary / Xvfb / Mesa trouble): re-plan as a classic race so title + render match, keep posting
+      echo "::warning title=elim::Godot render failed - falling back to the classic sim_race.py race"
+      python scripts/make_race.py "out/$NAME.json"
+      python -c 'import json,sys;p=sys.argv[1];c=json.load(open(p));c["race_fallback"]="elim->race";json.dump(c,open(p,"w"),ensure_ascii=False,indent=1)' "out/$NAME.json"
+      python scripts/fan_names.py "out/$NAME.json" || true
+      python engine/sim_race.py "out/$NAME.json"
+      cp "out/$NAME.mp4" "out/${NAME}_final.mp4"
+      echo "::notice title=timing::render race (elim fallback) $((SECONDS - T))s; $(cat "out/$NAME.mp4.json" 2>/dev/null)"
+    fi
   elif [ "$FORMAT" = "multiply" ]; then
     live stage "Multiplying the balls" --pct 40
     python engine/sim_multiply.py "out/$NAME.json"
