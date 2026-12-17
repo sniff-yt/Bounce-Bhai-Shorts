@@ -160,7 +160,6 @@ jobs:
         if: steps.guard.outputs.go == '1'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}   # voices (Gemini TTS) + ASR check only; the story is written locally
           LONG_LLM_BUDGET_MIN: '200'   # story-writing budget on the local LLM; optional passes are skipped past it
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
