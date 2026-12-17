@@ -9,7 +9,7 @@ config: {"out": "x.mp4", "seed": 1, "n_balls": 4, "names": [...], "hook": "KAUN 
          "max_s": 0 (cap race length for test renders), "crf": 18, "preset": "medium"}
 writes x.mp4 and x.mp4.json ({"winners": [idx], "names": [...], "race_end_s": s, "order": [...], ...}, same keys as sim_race)
 """
-import glob, json, math, os, random, shutil, subprocess, sys, tempfile, time, wave
+import glob, hashlib, json, math, os, random, shutil, subprocess, sys, tempfile, time, wave
 import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -191,23 +191,36 @@ def godot_bin():
     return r.stdout.strip().splitlines()[-1]
 
 
-def render(cfg, P, names, cols, tmp):
+def render(cfg, P, names, cols, tmp, style_g=None, mode="movie", still_f=0, still_out=None):
+    """mode movie: the whole race -> movie.avi (returned). still: frame still_f -> still_out png. plate: the plains
+    world only (2D-race backdrop) -> still_out. style_g: clamped shorts genome ({} = the original neon look)."""
     W, H = int(cfg.get("w", 1080)), int(cfg.get("h", 1920))
     spec = {"w": W, "h": H, "fps": FPS, "font": FONT, "names": names, "cols": cols, "hook": cfg.get("hook", "KAUN BAHAR HOGA?"),
             "hook_sub": cfg.get("hook_sub", "Last ball har lap OUT!"), "cta": cfg.get("cta", "Tumhara colour jeeta? Comment karo!"),
-            "count": COUNT, "seed": cfg["seed"], "s3d": float(cfg.get("s3d", os.environ.get("BB_ELIM_S3D", 0.6))), **{k: P[k] for k in ("order", "laps", "track", "track_len", "frames", "events", "race_end_f")}}
+            "count": COUNT, "seed": cfg["seed"], "s3d": float(cfg.get("s3d", os.environ.get("BB_ELIM_S3D", 0.6))),
+            "style": style_g or {}, "mode": mode, "still_f": int(still_f), "still_out": still_out or "",
+            **({k: P[k] for k in ("order", "laps", "track", "track_len", "frames", "events", "race_end_f")} if P else
+               {"order": [], "laps": 0, "track": [], "track_len": 1, "frames": [], "events": [], "race_end_f": 0})}
     pj = os.path.join(tmp, "plan.json"); json.dump(spec, open(pj, "w"))
     proj = os.path.join(tmp, "proj"); shutil.copytree(PROJ, proj, ignore=shutil.ignore_patterns(".godot"))
     pg = os.path.join(proj, "project.godot")           # Movie Maker records at the viewport size from project settings
     txt = open(pg).read().replace("viewport_width=1080", f"viewport_width={W}").replace("viewport_height=1920", f"viewport_height={H}")
     open(pg, "w").write(txt)
     avi = os.path.join(tmp, "movie.avi")
-    cmd = [godot_bin(), "--path", proj, "--rendering-driver", "opengl3", "--write-movie", avi, "--fixed-fps", str(FPS),
+    rec = ["--write-movie", avi] if mode == "movie" else ["--audio-driver", "Dummy"]
+    cmd = [godot_bin(), "--path", proj, "--rendering-driver", "opengl3"] + rec + ["--fixed-fps", str(FPS),
            "--resolution", f"{W}x{H}", "--disable-vsync", "--", "--plan", pj]
     if shutil.which("xvfb-run") and not os.environ.get("DISPLAY"):
         cmd = ["xvfb-run", "-a", "-s", f"-screen 0 {W}x{H}x24"] + cmd
     env = dict(os.environ, LIBGL_ALWAYS_SOFTWARE="1", GALLIUM_DRIVER="llvmpipe")
     r = subprocess.run(cmd, capture_output=True, text=True, env=env, stdin=subprocess.DEVNULL, timeout=cfg.get("render_timeout", 1200))
+    if mode != "movie":
+        if r.returncode != 0 or not still_out or not os.path.exists(still_out) or "SCRIPT ERROR" in (r.stdout + r.stderr):
+            if still_out and os.path.exists(still_out): os.remove(still_out)
+            raise RuntimeError(f"godot {mode} failed: " + (r.stderr + r.stdout)[-1500:])
+        for ln in (r.stdout + r.stderr).splitlines():
+            if "ERROR" in ln or "SCRIPT" in ln or "built in" in ln or "plains:" in ln: print("godot:", ln[:200], flush=True)
+        return still_out
     if r.returncode != 0 or not os.path.exists(avi) or os.path.getsize(avi) < 10000:
         raise RuntimeError("godot render failed: " + (r.stderr or r.stdout)[-1500:])
     for ln in (r.stdout + r.stderr).splitlines():
@@ -215,20 +228,71 @@ def render(cfg, P, names, cols, tmp):
     return avi
 
 
+# ---------------- style helpers (contact-sheet stills, 2D-race backdrop plates) ----------------
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import style as _style
+
+
+def _cols(n, g):
+    return [list(_style.ball_tone(c[1], g)) for c in COLS[:n]]
+
+
+def render_still(genome, out_png, seed=11, n=4, tmp_root="/tmp"):
+    """One frame of the 3D elim race (~1/3 into lap 1, before anyone is out) for the style loop's contact sheets."""
+    g = _style.clamp("shorts", genome)
+    P = plan(seed, n)
+    outs = [e["f"] for e in P["events"] if e["type"] == "out"]
+    go = int(COUNT * FPS)
+    still_f = max(go + 30, min((min(outs) - 40) if outs else go + 150, go + 150))
+    tmp = tempfile.mkdtemp(prefix="elim_still_", dir=tmp_root)
+    try:
+        cfg = {"seed": seed, "render_timeout": 600}
+        return render(cfg, P, [c[0] for c in COLS[:n]], _cols(n, g), tmp, g, "still", still_f, out_png)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+PLATE_W, PLATE_H = 1080, 2340
+
+
+def plate(genome, out_dir=None):
+    """Plains backdrop plate for the 2D race, rendered once by Godot from the same 3D world and cached per genome
+    (key = plains parameters + the world code). Looks in BB_PLATE_DIR / ~/.cache/bb-plates and data/style/plates."""
+    g = _style.clamp("shorts", dict(genome, theme="plains"))
+    code = hashlib.sha1(open(os.path.join(PROJ, "plains.gd"), "rb").read()).hexdigest()[:6]
+    key = f"plains-{_style.ghash({k: g[k] for k in _style.PLATE_KEYS})}-{code}.jpg"
+    dirs = [out_dir or os.environ.get("BB_PLATE_DIR") or os.path.expanduser("~/.cache/bb-plates"),
+            os.path.join(_style.DIR, "plates")]
+    for d in dirs:
+        if os.path.exists(os.path.join(d, key)):
+            return os.path.join(d, key)
+    os.makedirs(dirs[0], exist_ok=True)
+    out = os.path.join(dirs[0], key)
+    tmp = tempfile.mkdtemp(prefix="plate_", dir="/tmp")
+    t0 = time.time()
+    try:
+        render({"seed": 5, "w": PLATE_W, "h": PLATE_H, "s3d": 1.0, "render_timeout": 600}, None, [], [], tmp, g, "plate", 0, out)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    print(f"plains plate rendered in {time.time() - t0:.0f}s -> {out}", flush=True)
+    return out
+
+
 def main(cfg_path):
+    genome = _style.choose("shorts", cfg_path)     # champion or explored challenger, remembered in the cfg (-> history)
     cfg = json.load(open(cfg_path))
     seed = int(cfg.get("seed") or random.SystemRandom().randint(1, 10 ** 7)); cfg["seed"] = seed
     n = max(3, min(6, int(cfg.get("n_balls") or 4)))
     names = [str(x)[:12] for x in (cfg.get("names") or [])][:n]
     if len(names) != n: names = [c[0] for c in COLS[:n]]
-    cols = [list(c[1]) for c in COLS[:n]]
+    cols = _cols(n, genome)
     t0 = time.time()
     P = plan(seed, n, float(cfg.get("max_s") or 0))
     print(f"elim plan seed {seed}: {n} balls, {P['laps']} laps x {P['lap_t']:.1f}s, order {[names[i] for i in P['order']]}, "
           f"winner {names[P['order'][-1]]}, {len(P['frames'])} frames", flush=True)
     tmp = tempfile.mkdtemp(prefix="elim_", dir=cfg.get("tmp") or "/tmp")
     try:
-        avi = render(cfg, P, names, cols, tmp)
+        avi = render(cfg, P, names, cols, tmp, genome)
         t_r = time.time() - t0
         print(f"godot rendered {len(P['frames'])} frames in {t_r:.0f}s ({len(P['frames']) / max(1, t_r):.1f} fps)", flush=True)
         wav = os.path.join(tmp, "a.wav"); audio(P, wav)
@@ -241,7 +305,7 @@ def main(cfg_path):
     meta = {"seed": seed, "engine": "godot", "fps": FPS, "frames": len(P["frames"]), "n_balls": n, "laps": P["laps"],
             "order": P["order"], "eliminated": [names[i] for i in P["order"][:-1]],
             "winners": [P["order"][-1]], "names": names, "race_end_s": round(P["race_end_f"] / FPS, 2),
-            "render_s": round(time.time() - t0, 1)}
+            "render_s": round(time.time() - t0, 1), "style_version": _style.active_version("shorts"), "theme": genome["theme"]}
     json.dump(meta, open(cfg["out"] + ".json", "w"))
     print("done", cfg["out"], meta, flush=True)
 

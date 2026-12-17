@@ -11,7 +11,47 @@ import random
 
 import skia
 
-from toon2d import (rgb, C, shade, mix, paint, stroke, fill_ink, oval, rrect, poly, smooth_closed, INK)
+import style
+import toon2d
+from toon2d import (rgb, C, shade, mix, paint, oval, rrect, poly, smooth_closed, INK)
+
+# ---- style genome (data/style/long_cast.json via engine/style.py): parameters only, defaults = the original look
+_G = None
+
+
+def G():
+    global _G
+    if _G is None:
+        _G = style.active("long_cast")
+    return _G
+
+
+def set_style(genome):
+    """Render with an explicit genome (style_evolve contact sheets); None = back to the active one."""
+    global _G
+    _G = style.clamp("long_cast", genome) if genome is not None else None
+
+
+def stroke(c, w, a=255, cap=skia.Paint.kRound_Cap):
+    if c == INK:
+        w = w * G()["outline"]
+    return toon2d.stroke(c, w, a, cap)
+
+
+def fill_ink(cv, path, col, ink=INK, w=5.0, a=255):
+    toon2d.fill_ink(cv, path, col, ink, w * G()["outline"] if ink == INK else w, a)
+
+
+def _tone(c):
+    """Costume colour through the genome's saturation / brightness (identity at the defaults)."""
+    g = G()
+    ks, kv = g["saturation"], g["brightness"]
+    if ks == 1.0 and kv == 1.0:
+        return c
+    import colorsys
+    h, s_, v = colorsys.rgb_to_hsv(*(x / 255 for x in c))
+    r, g_, b = colorsys.hsv_to_rgb(h, min(1.0, s_ * ks), min(1.0, v * kv))
+    return (int(round(r * 255)), int(round(g_ * 255)), int(round(b * 255)))
 
 SKINS = [rgb("f3cba6"), rgb("e8b98f"), rgb("d7a074"), rgb("c48a5c"), rgb("a8704a"), rgb("8a5a3a")]
 HAIRS = [rgb("1b1514"), rgb("2a1e19"), rgb("3c281c")]
@@ -55,27 +95,26 @@ def make_look(spec, seed):
         costume = "royal_f" if costume == "royal" else _pick(rng, COSTUMES[t])
     if not fem and costume in ("saree", "salwar", "frock", "pavadai", "royal_f"):
         costume = "royal" if costume == "royal_f" else _pick(rng, COSTUMES[t])
-    main = COL.get(spec.get("color"), None) or _pick(rng, [COL[k] for k in ("red", "orange", "green", "blue", "teal",
-                                                                             "purple", "pink", "yellow", "maroon", "sky")])
+    A = G()["archetypes"][t]
+    acc = A["accessories"]
+    main = COL.get(spec.get("color"), None) or _pick(rng, [COL[k] for k in A["palette"] if k in COL])
     build = spec.get("build") or ("fat" if spec.get("role") in ("greedy", "villain", "merchant") and rng.random() < 0.7
                                   else _pick(rng, ["thin", "normal", "normal"]))
     look = {
         "type": t, "female": fem, "kid": kid, "old": old, "costume": costume, "main": main,
         "second": _pick(rng, [b for b in BORDER if b != main]),
         "pants": _pick(rng, [rgb("efe7d4"), rgb("3a4a6b"), rgb("6b5a45"), rgb("f4f1e8")]),
-        "skin": _pick(rng, SKINS[1:] if not fem else SKINS),
-        "hair_col": GREY if old else _pick(rng, HAIRS),
-        "hair": ("bun" if old else _pick(rng, ["plait", "bun", "plait"])) if (fem and not kid) else
-                (_pick(rng, ["two_plaits", "plait", "bob"]) if (kid and fem) else _pick(rng, ["short", "curly", "side_part"]) if kid else
-                 (_pick(rng, ["bald_ring", "short", "side_part"]) if old else _pick(rng, ["short", "side_part", "wavy", "curly"]))),
-        "moustache": (not fem and not kid) and (rng.random() < (0.85 if old else 0.7)),
+        "skin": _pick(rng, SKINS[A["skin_lo"]:A["skin_hi"] + 1]),
+        "hair_col": GREY if old else _pick(rng, [HAIRS[i] for i in A["hair_cols"]]),
+        "hair": ("bun" if t == "oldwoman" else _pick(rng, A["hair_styles"])),
+        "moustache": (not fem and not kid) and (rng.random() < (0.85 if old else 0.7) * acc),
         "mous_style": _pick(rng, ["thick", "thin", "handlebar", "thick"]),
-        "beard": (not fem and not kid and rng.random() < (0.3 if old else 0.12)),
+        "beard": (not fem and not kid and rng.random() < (0.3 if old else 0.12) * acc),
         "bindi": fem and not kid,
-        "nosering": fem and not kid and rng.random() < 0.45,
+        "nosering": fem and not kid and rng.random() < 0.45 * acc,
         "earrings": fem,
         "bangles": fem and not kid,
-        "glasses": old and rng.random() < 0.55,
+        "glasses": old and rng.random() < 0.55 * acc,
         "gamcha": (not fem and not kid and costume in ("lungi", "shirt", "dhoti") and rng.random() < 0.6),
         "headwear": spec.get("headwear") or ("pagdi" if (not fem and old and rng.random() < 0.4) else
                                               "topi" if (not fem and not kid and spec.get("role") == "merchant") else
@@ -84,12 +123,14 @@ def make_look(spec, seed):
         "stick": t == "oldman" or (t == "oldwoman" and rng.random() < 0.5),
         "build": build,
         "belly": {"fat": 1.0, "normal": 0.25, "thin": 0.0}.get(build, 0.25) if not kid else 0.0,
-        "width": {"fat": 1.16, "normal": 1.0, "thin": 0.9}.get(build, 1.0),
+        "width": {"fat": 1.16, "normal": 1.0, "thin": 0.9}.get(build, 1.0) * A["width"],
         "height": {"man": 1.0, "woman": 0.94, "oldman": 0.93, "oldwoman": 0.86, "boy": 0.66, "girl": 0.64}[t] * rng.uniform(0.97, 1.03),
-        "head": 1.22 if kid else 1.0,
+        "head": (1.22 if kid else 1.0) * G()["head_scale"],
         "eye_col": _pick(rng, [rgb("6b4226"), rgb("5a3820"), rgb("7a4a2a")]),
         "shoes": _pick(rng, [rgb("6b3f25"), rgb("3a2a22"), rgb("8b5a34")]),
     }
+    for k in ("main", "second", "pants"):
+        look[k] = _tone(look[k])
     if look["headwear"] == "crown":
         look["gamcha"] = False
     if costume == "lungi":
@@ -447,7 +488,7 @@ def _rim(cv, path, col=(255, 238, 200), a=120, off=6.0):
     cv.save()
     cv.clipPath(path, doAntiAlias=True)
     cv.translate(-off, off * 0.8)
-    cv.drawPath(path, stroke(col, off * 2, a=a))
+    cv.drawPath(path, stroke(col, off * 2, a=int(max(0, min(255, a * G()["rim"])))))
     cv.restore()
 
 
@@ -725,6 +766,7 @@ def _body(cv, look, P, t):
 def _soft(cv, x, y, rad, col, a):
     """A soft radial light / shadow blob (a, 0-255, at the centre, fading to nothing)."""
     g = skia.Paint(AntiAlias=True)
+    a = max(0, min(255, a * G()["shading"]))
     g.setShader(skia.GradientShader.MakeRadial(skia.Point(x, y), max(1.0, rad), [C(col, int(a)), C(col, int(a * 0.45)), C(col, 0)],
                                                [0.0, 0.5, 1.0]))
     cv.drawCircle(x, y, rad, g)
@@ -785,7 +827,7 @@ def draw_head(cv, look, P, cx, cy, r, t=0.0):
         fill_ink(cv, b, hairc, w=4)
     for sd in (-1, 1):
         cv.drawPath(oval(fx + sd * r * 0.58, cy + r * 0.44, r * 0.19, r * 0.11),
-                    paint(rgb("f07a7a"), (95 if (look["female"] or look["kid"]) else 55) + int(90 * red)))
+                    paint(rgb("f07a7a"), min(255, int(((95 if (look["female"] or look["kid"]) else 55) + int(90 * red)) * G()["blush"]))))
     # ---- eyes
     gx, gy = P.get("gaze", (0, 0))
     blink = max(0.0, min(1.0, P.get("blink", 0.0)))
@@ -794,7 +836,7 @@ def draw_head(cv, look, P, cx, cy, r, t=0.0):
     sly = P.get("sly", 0.0)
     ey = cy + r * 0.04
     kidf = 1.12 if look["kid"] else 1.0
-    ew, eh = r * 0.225 * kidf * (0.9 + 0.1 * eo), r * 0.285 * kidf * eo
+    ew, eh = r * 0.225 * kidf * (0.9 + 0.1 * eo) * G()["eye_scale"], r * 0.285 * kidf * eo * G()["eye_scale"]
     for sd in (-1, 1):
         ex = fx + sd * r * 0.37
         if he > 0.5 or blink > 0.85:

@@ -77,6 +77,10 @@ jobs:
 
       - uses: actions/checkout@v4
 
+      # AI-evolved look (style.yml publishes it to the data branch daily); fallback = the repo copy in data/style/
+      - name: Latest style genomes
+        run: bash scripts/style_fetch.sh || true
+
       - name: Start the dashboard live feed
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

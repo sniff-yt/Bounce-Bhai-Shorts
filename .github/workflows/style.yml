@@ -1,0 +1,150 @@
+name: Style evolve (AI design loop)
+
+# Daily: the local Gemma 3 12B proposes new LOOK genomes (parameters only, never code) for the long-form cast and the
+# Shorts races, renders a contact sheet per candidate, critiques them with its vision projector, applies hard
+# guardrails (RED / BLUE / GREEN stay obvious, contrast, ...) and blends in real views per genome version
+# (scripts/style_evolve.py). Results go to the `data` branch (style/), where the Shorts / long-form / live workflows
+# fetch them at start (scripts/style_fetch.sh).
+on:
+  schedule:
+    - cron: "30 3 * * *"     # 09:00 IST: done well before the 17:30 IST live stream
+  workflow_dispatch:
+    inputs:
+      kinds:
+        description: "Which looks to evolve"
+        required: false
+        default: "long_cast,shorts"
+      n:
+        description: "LLM candidates per look"
+        required: false
+        default: "4"
+      dry_run:
+        description: "Render + score only, publish nothing"
+        type: boolean
+        required: false
+        default: false
+
+concurrency:
+  group: bouncebhai-style
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  evolve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      LLM_MMPROJ_URL: https://huggingface.co/bartowski/google_gemma-3-12b-it-GGUF/resolve/main/mmproj-google_gemma-3-12b-it-f16.gguf
+      LLM_MMPROJ_DIR: /home/runner/.cache/bb-mmproj
+      LLM_CTX: "8192"
+      BB_PLATE_DIR: /home/runner/.cache/bb-plates
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Latest style genomes (data branch; fallback = repo copy)
+        run: bash scripts/style_fetch.sh || true
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: System packages (+ software GL for Godot)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core libgl1 libegl1 libfontconfig1 libx11-6 \
+            xvfb xauth libgl1-mesa-dri libglu1-mesa libxcursor1 libxinerama1 libxrandr2 libxi6
+
+      - name: Python packages
+        run: pip install --progress-bar off numpy pillow requests skia-python==144.0.post2
+
+      - name: Cache Godot
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/godot
+          key: godot-4.8-stable-${{ runner.os }}-${{ runner.arch }}
+
+      - name: Godot (3D elimination frames + plains backdrop plates)
+        run: echo "GODOT_BIN=$(bash scripts/setup_godot.sh)" >> "$GITHUB_ENV" || echo "::warning::Godot install failed - 2D frames only"
+
+      # Same LLM cache as stats.yml / longform.yml; the vision projector (~854 MB) has its own cache entry.
+      - name: Restore the local LLM (cache)
+        id: llmcache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/bb-llm
+          key: bb-llm-${{ runner.os }}-b13401-google_gemma-3-12b-it-Q4_K_M
+      - name: Restore the vision projector (cache)
+        id: mmcache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/bb-mmproj
+          key: bb-mmproj-${{ runner.os }}-mmproj-google_gemma-3-12b-it-f16
+      - name: Local LLM + vision (download what is missing, start llama-server in the background)
+        run: bash scripts/setup_llm.sh bg
+      - name: Save the local LLM (cache)
+        if: steps.llmcache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/bb-llm
+          key: bb-llm-${{ runner.os }}-b13401-google_gemma-3-12b-it-Q4_K_M
+      - name: Save the vision projector (cache)
+        if: steps.mmcache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/bb-mmproj
+          key: bb-mmproj-${{ runner.os }}-mmproj-google_gemma-3-12b-it-f16
+
+      - name: Evolve (mutate -> render -> AI critique -> guardrails -> select)
+        env:
+          KINDS: ${{ inputs.kinds || 'long_cast,shorts' }}
+          N: ${{ inputs.n || '4' }}
+          DRY: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: python scripts/style_evolve.py evolve --kinds "$KINDS" --n "$N" --out /tmp/style_run $DRY
+
+      - name: Contact sheets (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: style-sheets
+          path: /tmp/style_run
+          retention-days: 14
+
+      - name: Hand the genomes to the publish job
+        if: success() && !inputs.dry_run
+        uses: actions/upload-artifact@v4
+        with:
+          name: style-genomes
+          path: data/style
+          retention-days: 3
+
+  # Short job in the same concurrency group as stats.yml, which force-pushes the whole data branch: the two never
+  # interleave, and stats.yml carries style/ over on every publish.
+  publish:
+    needs: evolve
+    if: success() && !inputs.dry_run
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: bouncebhai-stats
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: style-genomes
+          path: /tmp/style_new
+      - name: Publish to the data branch (style/)
+        run: |
+          mkdir -p /tmp/data
+          git fetch -q origin data 2>/dev/null && git archive origin/data | tar x -C /tmp/data || true
+          rm -rf /tmp/data/style && mkdir -p /tmp/data/style
+          cp -r /tmp/style_new/. /tmp/data/style/
+          python3 -c "import json;[json.load(open(f'/tmp/data/style/{k}.json')) for k in ('long_cast','shorts')]"
+          cd /tmp/data && git init -q -b data
+          git -c user.name=bouncebhai-bot -c user.email=bot@users.noreply.github.com add -A
+          git -c user.name=bouncebhai-bot -c user.email=bot@users.noreply.github.com commit -qm "style $(date -u +%FT%TZ)"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" data:data

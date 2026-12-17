@@ -11,6 +11,10 @@
 #   LLM_HOME        default ~/.cache/bb-llm
 #   LLAMA_BUILD     llama.cpp release tag (pinned; CPU build picks AVX2/AVX-512 kernels at runtime)
 #   LLM_MODEL_URL   GGUF to use (default Gemma 3 12B it Q4_K_M from bartowski)
+#   LLM_MMPROJ_URL  optional vision projector (style_evolve.py's AI critic). For Gemma 3 12B:
+#                   https://huggingface.co/bartowski/google_gemma-3-12b-it-GGUF/resolve/main/mmproj-google_gemma-3-12b-it-f16.gguf
+#                   (~854 MB); llama-server then starts with --mmproj and accepts images
+#   LLM_MMPROJ_DIR  where the projector goes (default $LLM_HOME)
 #   LLM_CTX         context size (default 8192)       LLM_THREADS  default nproc
 #   LLM_PORT        default 8080
 set -euo pipefail
@@ -46,16 +50,28 @@ if [ ! -s "$MODEL" ] || [ -f "$MODEL.part" ]; then
   mv "$MODEL.part" "$MODEL"
 fi
 ls -la "$MODEL"
-# drop models from older cache generations so the cache stays one model wide
-find "$LLM_HOME" -maxdepth 1 -name '*.gguf' ! -name "$(basename "$MODEL")" -delete || true
+MMPROJ=""
+if [ -n "${LLM_MMPROJ_URL:-}" ]; then
+  MMPROJ_DIR="${LLM_MMPROJ_DIR:-$LLM_HOME}"; mkdir -p "$MMPROJ_DIR"     # its own cache dir in style.yml
+  MMPROJ="$MMPROJ_DIR/$(basename "${LLM_MMPROJ_URL%%\?*}")"
+  if [ ! -s "$MMPROJ" ] || [ -f "$MMPROJ.part" ]; then
+    echo "downloading vision projector $(basename "$MMPROJ")"
+    for i in 1 2 3; do curl -fL --retry 3 --retry-delay 5 -C - -o "$MMPROJ.part" "$LLM_MMPROJ_URL" && break; sleep 10; done
+    mv "$MMPROJ.part" "$MMPROJ"
+  fi
+  ls -la "$MMPROJ"
+fi
+# drop models from older cache generations so the cache stays one model wide (mmproj files live in their own cache)
+find "$LLM_HOME" -maxdepth 1 -name '*.gguf' ! -name 'mmproj-*' ! -name "$(basename "$MODEL")" -delete || true
 find "$LLM_HOME" -maxdepth 1 -type d -name 'llama-b*' ! -name "llama-$LLAMA_BUILD" -exec rm -rf {} + || true
 
 if [ -n "${GITHUB_ENV:-}" ]; then
   { echo "LLM_BIN=$BIN_DIR/llama-server"; echo "LLM_MODEL_PATH=$MODEL"; echo "LLM_URL=http://127.0.0.1:$LLM_PORT"
-    echo "LLM_CTX=$LLM_CTX"; echo "LLM_THREADS=$LLM_THREADS"; } >> "$GITHUB_ENV"
+    echo "LLM_CTX=$LLM_CTX"; echo "LLM_THREADS=$LLM_THREADS"; if [ -n "$MMPROJ" ]; then echo "LLM_MMPROJ=$MMPROJ"; fi; } >> "$GITHUB_ENV"
 fi
 
 export LLM_BIN="$BIN_DIR/llama-server" LLM_MODEL_PATH="$MODEL" LLM_URL="http://127.0.0.1:$LLM_PORT" LLM_CTX LLM_THREADS
+if [ -n "$MMPROJ" ]; then export LLM_MMPROJ="$MMPROJ"; fi
 case "${1:-}" in
   start) python3 "$(dirname "$0")/local_llm.py" start ;;
   bg) nohup python3 "$(dirname "$0")/local_llm.py" start > /tmp/llm-start.log 2>&1 &

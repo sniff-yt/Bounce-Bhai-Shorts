@@ -129,7 +129,8 @@ def main(path):
     except Exception:
         hist = []
     hist.append({"date": now, "title": story["title"], "video_id": vid, "format": "long_story", "lang": story.get("lang"),
-                 "topic": story.get("theme"), "yt_title": body["snippet"]["title"], "duration": story.get("duration")})
+                 "topic": story.get("theme"), "yt_title": body["snippet"]["title"], "duration": story.get("duration"),
+                 "style_version": story.get("style_version")})
     with open(hp, "w", encoding="utf-8") as f:
         json.dump(hist, f, ensure_ascii=False, indent=1); f.write("\n")
     tp = os.path.join(ROOT, "data", "long_topics.json")

@@ -8,6 +8,11 @@ const ROAD_W := 7.6
 const UP := Vector3.UP
 
 var P: Dictionary
+var S: Dictionary                # style genome (data/style/shorts.json, clamped in python); {} = the original neon look
+var plains_on := false
+var plains = null                # plains.gd world builder
+var mode := "movie"              # movie | still (one frame -> png) | plate (2D-race backdrop -> png)
+var shot_wait := 0
 var frames: Array
 var n := 0
 var fi := 0
@@ -72,18 +77,56 @@ func _ready() -> void:
 			out_f[int(e["ball"])] = f
 	font = FontFile.new()
 	font.load_dynamic_font(P["font"])
+	S = P.get("style", {})
+	plains_on = String(S.get("theme", "neon")) == "plains"
+	mode = String(P.get("mode", "movie"))
+	var t0 := Time.get_ticks_msec()
 	_build_world()
+	if mode == "plate":
+		_plate_camera()
+		print("plains plate world built in %d ms" % (Time.get_ticks_msec() - t0))
+		return
 	_build_track()
 	_build_balls()
 	_build_ui()
+	print("world built in %d ms" % (Time.get_ticks_msec() - t0))
 	cam = Camera3D.new()
 	cam.keep_aspect = Camera3D.KEEP_WIDTH
 	cam.fov = 74.0
-	cam.far = 400.0
+	cam.far = 900.0 if plains_on else 400.0
 	add_child(cam)
 	cam.current = true
 	get_viewport().scaling_3d_scale = float(P.get("s3d", 1.0))
 	_apply(0, true)
+	if mode == "still":
+		fi = 0
+		while fi < int(P.get("still_f", 0)):
+			fi += 1
+			_apply(fi, false)
+
+func _plate_camera() -> void:
+	# backdrop plate for the 2D race: standing in the meadow looking out over it to the hills (no track / balls / UI)
+	cam = Camera3D.new()
+	cam.keep_aspect = Camera3D.KEEP_WIDTH
+	cam.fov = 64.0
+	cam.far = 900.0
+	add_child(cam)
+	cam.current = true
+	var p := Vector3(-6.0, 0.0, 50.0)          # just outside the loop, looking outward over the meadow
+	p.y = plains.height(p.x, p.z) + 3.6
+	cam.global_position = p
+	cam.look_at(p + Vector3(0.1, -0.1, 1.0), UP)
+
+func _snapshot() -> void:
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	var out := String(P.get("still_out", "/tmp/still.png"))
+	if out.ends_with(".jpg"):
+		img.save_jpg(out, 0.92)
+	else:
+		img.save_png(out)
+	print("saved ", out)
+	get_tree().quit()
 
 func col(i: int) -> Color:
 	var c: Array = P["cols"][i]
@@ -91,6 +134,19 @@ func col(i: int) -> Color:
 
 # ---------------------------------------------------------------- world
 func _build_world() -> void:
+	if plains_on:
+		plains = load("res://plains.gd").new(S, self, int(P.get("seed", 1)))
+		plains.build()
+		var sb2 := StaticBody3D.new()       # meadow collider for knocked-out balls (the meadow is ~NEAR_Y along the loop)
+		var cs2 := CollisionShape3D.new()
+		var wb := WorldBoundaryShape3D.new()
+		wb.plane = Plane(Vector3.UP, plains.NEAR_Y + 0.15)
+		cs2.shape = wb
+		sb2.add_child(cs2)
+		var pm2 := PhysicsMaterial.new(); pm2.bounce = 0.35; pm2.friction = 0.8
+		sb2.physics_material_override = pm2
+		add_child(sb2)
+		return
 	var env := Environment.new()
 	var sky := Sky.new()
 	var sm := ProceduralSkyMaterial.new()
@@ -198,7 +254,8 @@ func _build_track() -> void:
 		_quad(road, aL, aR, bR, bL, Vector2(0, v0), Vector2(1, v0), Vector2(1, v1), Vector2(0, v1))
 		for side in [[aL, bL, -1.0], [aR, bR, 1.0]]:
 			var a: Vector3 = side[0]; var b: Vector3 = side[1]
-			_quad(skirt, Vector3(a.x, 0, a.z), a, b, Vector3(b.x, 0, b.z), Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO)
+			var sk := 0.0 if not plains_on else 0.55     # plains: a wooden fascia board, the deck stands on posts
+			_quad(skirt, Vector3(a.x, a.y - sk if plains_on else 0.0, a.z), a, b, Vector3(b.x, b.y - sk if plains_on else 0.0, b.z), Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO)
 			# neon barrier: a low glowing rail on each edge (alternating colours along the lap)
 			var rh := Vector3(0, 0.45, 0)
 			var st: SurfaceTool = neon_a if (k / 4) % 2 == 0 else neon_b
@@ -211,16 +268,22 @@ func _build_track() -> void:
 	rm.metallic_specular = 0.6
 	rm.cull_mode = BaseMaterial3D.CULL_DISABLED
 	rm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	if plains_on:      # daylight asphalt: matte, so it doesn't mirror the bright sky (keeps the balls the brightest thing)
+		rm.roughness = 0.85
+		rm.metallic_specular = 0.3
 	_add_mesh(road, rm, true)
 	var km := StandardMaterial3D.new()
-	km.albedo_color = Color(0.20, 0.18, 0.28)
+	km.albedo_color = Color(0.20, 0.18, 0.28) if not plains_on else Color.html("#" + String(S.get("wood", "8a5a34"))).darkened(0.1)
 	km.roughness = 0.7
 	km.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_add_mesh(skirt, km, false)
-	for pair in [[neon_a, Color(0.1, 0.95, 1.0)], [neon_b, Color(1.0, 0.25, 0.85)]]:
+	var rails := [[neon_a, Color(0.1, 0.95, 1.0)], [neon_b, Color(1.0, 0.25, 0.85)]]
+	if plains_on:      # daylight: painted red / white kerb rails, no neon
+		rails = [[neon_a, Color(0.95, 0.95, 0.92)], [neon_b, Color(0.85, 0.12, 0.14)]]
+	for pair in rails:
 		var nm := StandardMaterial3D.new()
 		nm.albedo_color = pair[1]
-		nm.emission_enabled = true
+		nm.emission_enabled = not plains_on
 		nm.emission = pair[1]
 		nm.emission_energy_multiplier = 2.6
 		nm.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -247,6 +310,10 @@ func _build_track() -> void:
 	var top := MeshInstance3D.new(); var tb := BoxMesh.new(); tb.size = Vector3(ROAD_W + 1.4, 0.6, 0.35)
 	top.mesh = tb; top.material_override = arch_m; add_child(top)
 	top.global_transform = Transform3D(Basis(F[2], UP, F[2].cross(UP)), F[0] + Vector3(0, 5.0, 0))
+	if plains_on:
+		arch_m.emission_energy_multiplier = 0.4
+		plains.supports(Callable(self, "frame_at"), float(P["track_len"]), hw)
+		return
 	# glowing pylons around the outside for depth and speed cues
 	var pyl := StandardMaterial3D.new()
 	pyl.albedo_color = Color(0.9, 0.9, 1.0); pyl.emission_enabled = true
@@ -312,15 +379,26 @@ func _build_balls() -> void:
 		var m := StandardMaterial3D.new()
 		m.albedo_texture = _ball_tex(col(i))
 		m.metallic = 0.15
-		m.roughness = 0.08
+		m.roughness = 0.08 / float(S.get("ball_gloss", 1.0))
 		m.metallic_specular = 0.9
 		m.emission_enabled = true
 		m.emission = col(i)
-		m.emission_energy_multiplier = 0.35
+		m.emission_energy_multiplier = 0.35 * float(S.get("ball_glow", 1.0)) * (0.5 if plains_on else 1.0)
 		var b := MeshInstance3D.new()
 		b.mesh = sm
 		b.material_override = m
 		add_child(b)
+		var hull := float(S.get("ball_hull", 0.0))
+		if hull > 0.0:     # inverted-hull ink outline: a crisp dark edge so the colour reads against grass and sky
+			var hm := SphereMesh.new()
+			hm.radius = BALL_R * (1.0 + hull); hm.height = hm.radius * 2; hm.radial_segments = 32; hm.rings = 16
+			var hmat := StandardMaterial3D.new()
+			hmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			hmat.albedo_color = Color(0.03, 0.02, 0.06)
+			hmat.cull_mode = BaseMaterial3D.CULL_FRONT
+			var hi := MeshInstance3D.new(); hi.mesh = hm; hi.material_override = hmat
+			hi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			b.add_child(hi)
 		var t := Label3D.new()
 		t.text = P["names"][i]
 		t.font = font
@@ -457,6 +535,11 @@ func _build_ui() -> void:
 
 # ---------------------------------------------------------------- per-frame playback
 func _process(_d: float) -> void:
+	if mode != "movie":
+		shot_wait += 1
+		if shot_wait == 3:       # a few frames so shadows / multimesh uploads settle, then grab one image
+			_snapshot()
+		return
 	fi += 1
 	if fi >= frames.size():
 		get_tree().quit()

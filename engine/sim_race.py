@@ -8,7 +8,7 @@ hook at the start, a small 1-2-3 tag, at most a rare OVERTAKE!, and the end card
 usage: python3 sim_race.py config.json
 config: {"out": "x.mp4", "seed": 1, "tries": 40, "hook": "KAUN JEETEGA?", "cta": "...", "budget": 150}
 """
-import json, math, random, sys, os, subprocess, wave, time
+import colorsys, json, math, random, sys, os, subprocess, wave, time
 import numpy as np
 import skia
 
@@ -395,6 +395,42 @@ def _mat_grade(contrast=1.16, sat=1.22, lift=-0.015):
     for r in range(3): m += [S[r][0] * contrast, S[r][1] * contrast, S[r][2] * contrast, 0, off]
     return m + [0, 0, 0, 1, 0]
 GRADE = skia.ColorFilters.Matrix(_mat_grade())
+
+# ---------------- style genome (data/style/shorts.json via engine/style.py: parameters only; the defaults = the
+# original neon look). The AI design loop (scripts/style_evolve.py) tunes these, never the code.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import style as _style
+SG = _style.defaults("shorts")
+PAL0 = list(PAL)
+ACC = (255, 226, 70)      # accent text colour (FINISH, sub-hook, countdown)
+PLATE = None              # plains theme: backdrop plate (jpg) rendered by Godot from the elim 3D world
+
+def _ball_tone(col):
+    """Saturation / value only - the hue never moves (RED / BLUE / GREEN are what chat votes with)."""
+    if SG["ball_sat"] == 1.0 and SG["ball_val"] == 1.0: return tuple(col)
+    h, s_, v = colorsys.rgb_to_hsv(*(x / 255 for x in col))
+    r, g, b = colorsys.hsv_to_rgb(h, min(1.0, s_ * SG["ball_sat"]), min(1.0, v * SG["ball_val"]))
+    return (int(r * 255 + .5), int(g * 255 + .5), int(b * 255 + .5))
+
+def apply_style(g, plate=None):
+    """Set the module look from a genome (call before rendering / forking workers)."""
+    global SG, ACC, GRADE, PAL, PLATE
+    SG = _style.clamp("shorts", g)
+    ACC = _style.hex2rgb(SG["accent"])
+    GRADE = skia.ColorFilters.Matrix(_mat_grade(SG["grade_contrast"], SG["grade_sat"]))
+    if not TEAM: PAL = [_ball_tone(c) for c in PAL0]
+    PLATE = None
+    if SG["theme"] == "plains":
+        PLATE = plate
+        if not PLATE:
+            try:
+                import elim_race
+                PLATE = elim_race.plate(SG)
+            except Exception as e:
+                print("plains plate failed:", str(e)[:300], flush=True)
+        if not PLATE:
+            print("::warning title=style::no plains backdrop plate (Godot unavailable?) - using the neon backdrop", flush=True)
+            SG["theme"] = "neon"
 BRIGHT = skia.ColorFilters.Matrix([2.2, 0, 0, 0, -1.25, 0, 2.2, 0, 0, -1.25, 0, 0, 2.2, 0, -1.25, 0, 0, 0, 1, 0])  # bloom bright-pass
 INV = skia.ColorFilters.Matrix([-0.9, -1.75, -0.35, 0, 1.6] * 3 + [0, 0, 0, 1, 0])   # inverted high-contrast mono
 LIN = skia.SamplingOptions(skia.FilterMode.kLinear, skia.MipmapMode.kNone)
@@ -448,7 +484,19 @@ class Look:
                                                        MaskFilter=skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, r * 0.45)))
         self.bokeh = bs.makeImageSnapshot()
         self.vig = skia.Paint(Shader=skia.GradientShader.MakeRadial((540, 900), 1250, [C((0, 0, 0), 0), C((0, 0, 0), 0), C((0, 0, 0), 175)], [0.0, 0.55, 1.0]))
-        self.bg = skia.Paint(Shader=skia.GradientShader.MakeLinear([(0, 0), (0, H)], [C((30, 10, 58)), C((4, 16, 40))]))
+        self.bg = skia.Paint(Shader=skia.GradientShader.MakeLinear([(0, 0), (0, H)], [C(_style.hex2rgb(SG["neon_bg_top"])), C(_style.hex2rgb(SG["neon_bg_bottom"]))]))
+        self.course_h = course_h; self.plate = None
+        if SG["theme"] == "plains" and PLATE:
+            # plains: the Godot-rendered 3D meadow, a bit wider than the frame (sway) and taller (vertical parallax),
+            # pre-blurred (depth of field) and dimmed once so the track and balls stay the sharpest, brightest things
+            src = skia.Image.open(PLATE)
+            sw = W * 1.08; sh = src.height() * sw / src.width()
+            ps = skia.Surface(int(sw), int(max(H + 120, sh))); pc = ps.getCanvas()
+            blur = SG["plate_blur"]
+            pp = skia.Paint(ImageFilter=skia.ImageFilters.Blur(blur, blur, skia.TileMode.kClamp)) if blur > 0.05 else skia.Paint()
+            pc.drawImageRect(src, skia.Rect(0, 0, sw, max(H + 120, sh)), LIN, pp)
+            pc.drawRect(skia.Rect(0, 0, sw, max(H + 120, sh)), skia.Paint(Color=C((10, 14, 24), int(255 * SG["plate_dim"]))))
+            self.plate = ps.makeImageSnapshot()
 
 def paint_flag(cv, fl):
     """Team colours inside the (already clipped) ball: bands, optional dot / cross, then a cel shadow so it stays a ball."""
@@ -480,23 +528,34 @@ def ball(cv, x, y, col, vx, vy, lead, wob=None, flag=None):
     elif sp > 700:       # squash & stretch along the motion = motion smear
         ang = math.degrees(math.atan2(vy, vx)); st = min(0.28, (sp - 700) / 6000)
         cv.rotate(ang); cv.scale(1 + st, 1 - st * 0.55); cv.rotate(-ang)
-    cv.drawCircle(0, 0, BR + 16, skia.Paint(Color=C(col, 150), AntiAlias=True, MaskFilter=skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 16)))
+    g_ = SG
+    cv.drawCircle(0, 0, BR + 16, skia.Paint(Color=C(col, 150 * g_["ball_glow"]), AntiAlias=True, MaskFilter=skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 16)))
     if lead:
         cv.drawCircle(0, 0, BR + 12, skia.Paint(Color=C((255, 214, 60)), AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=6))
-    cv.drawCircle(0, 0, BR + 4.5, skia.Paint(Color=C((8, 6, 18)), AntiAlias=True))           # bold ink outline
+    ow = g_["ball_outline"]
+    if g_["ball_ring"] > 0:   # white ring outside the ink: keeps RED / BLUE / GREEN readable on grass / busy plates
+        cv.drawCircle(0, 0, BR + ow + g_["ball_ring"], skia.Paint(Color=C((255, 255, 255), 240), AntiAlias=True))
+    cv.drawCircle(0, 0, BR + ow, skia.Paint(Color=C((8, 6, 18)), AntiAlias=True))           # bold ink outline
     cv.save(); cv.clipPath(skia.Path().addCircle(0, 0, BR), skia.ClipOp.kIntersect, True)
     cv.drawCircle(0, 0, BR, skia.Paint(Color=C(darken(col, 0.58)), AntiAlias=True))        # shadow tone
     cv.drawCircle(-BR * 0.2, -BR * 0.22, BR * 0.93, skia.Paint(Color=C(col), AntiAlias=True))  # lit tone (hard cel edge)
     if flag: paint_flag(cv, flag)
+    elif g_["ball_pattern"] == "stripe":
+        cv.drawRect(skia.Rect(-BR, -BR * 0.16, BR, BR * 0.16), skia.Paint(Color=C((255, 255, 255), 200), AntiAlias=True))
+    elif g_["ball_pattern"] == "ring":
+        cv.drawCircle(0, 0, BR * 0.55, skia.Paint(Color=C((255, 255, 255), 190), AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=BR * 0.16))
+    elif g_["ball_pattern"] == "dots":
+        for (dx_, dy_) in ((0.45, 0.2), (-0.15, 0.5), (0.1, -0.1)):
+            cv.drawCircle(BR * dx_, BR * dy_, BR * 0.13, skia.Paint(Color=C((255, 255, 255), 190), AntiAlias=True))
     if JELLY:   # jelly: translucent glossy core + inner bubbles
         cv.drawCircle(BR * 0.1, BR * 0.15, BR * 0.6, skia.Paint(Color=C(lighten(col, 90), 120), AntiAlias=True, MaskFilter=skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 8)))
         for (bx_, by_, br_) in ((0.35, 0.3, 0.12), (-0.1, 0.45, 0.08), (0.45, -0.05, 0.07)):
             cv.drawCircle(BR * bx_, BR * by_, BR * br_, skia.Paint(Color=C((255, 255, 255), 150), AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=2))
     cv.drawArc(skia.Rect(-BR + 3, -BR + 3, BR - 3, BR - 3), 15, 95, False,
-               skia.Paint(Color=C(lighten(col, 150), 230), AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=4, StrokeCap=skia.Paint.kRound_Cap))  # rim light
+               skia.Paint(Color=C(lighten(col, 150), 230 * g_["ball_rim"]), AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=4, StrokeCap=skia.Paint.kRound_Cap))  # rim light
     cv.restore()
-    cv.drawOval(skia.Rect(-BR * 0.62, -BR * 0.7, -BR * 0.08, -BR * 0.32), skia.Paint(Color=C((255, 255, 255), 235), AntiAlias=True))
-    cv.drawCircle(BR * 0.05, -BR * 0.5, BR * 0.09, skia.Paint(Color=C((255, 255, 255), 220), AntiAlias=True))
+    cv.drawOval(skia.Rect(-BR * 0.62, -BR * 0.7, -BR * 0.08, -BR * 0.32), skia.Paint(Color=C((255, 255, 255), 235 * g_["ball_gloss"]), AntiAlias=True))
+    cv.drawCircle(BR * 0.05, -BR * 0.5, BR * 0.09, skia.Paint(Color=C((255, 255, 255), 220 * g_["ball_gloss"]), AntiAlias=True))
     cv.restore()
 
 # ---------------- timeline + camera (state pass, cheap) ----------------
@@ -645,9 +704,14 @@ def draw_shot(n, look):
     blur = lambda r: skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, r)
     vy0, vy1 = cy - H / (2 * z) - 80, cy + H / (2 * z) + 80
     # ---- backdrop: gradient + defocused bokeh with parallax ----
-    cv.drawRect(skia.Rect(0, 0, W, H), look.bg)
-    off = (cy * 0.45) % look.bh
-    cv.drawImage(look.bokeh, 0, -off); cv.drawImage(look.bokeh, 0, look.bh - off)
+    plains = look.plate is not None
+    if plains:   # slow parallax: the meadow slides ~1 plate-overscan over the whole course (far away = slow)
+        k_ = min(1.0, max(0.0, cy / max(1.0, look.course_h)))
+        cv.drawImage(look.plate, -(look.plate.width() - W) / 2 - ox * 0.04, -(look.plate.height() - H) * k_)
+    else:
+        cv.drawRect(skia.Rect(0, 0, W, H), look.bg)
+        off = (cy * 0.45) % look.bh
+        cv.drawImage(look.bokeh, 0, -off); cv.drawImage(look.bokeh, 0, look.bh - off)
     cv.save()
     cv.translate(W / 2 + ox, H / 2 + oy); cv.scale(z, z); cv.translate(-cx, -cy)
     # ---- course: ink outline + neon glow + clean core ----
@@ -658,10 +722,19 @@ def draw_shot(n, look):
     if t < COUNT:
         path.moveTo(CX - 70, CY + CR - 4); path.lineTo(CX + 70, CY + CR - 4)
     rc = skia.Paint.kRound_Cap
-    cv.drawPath(path, skia.Paint(Color=C((140, 110, 255), 170), AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=T + 26, StrokeCap=rc, MaskFilter=blur(16)))
-    cv.drawPath(path, skia.Paint(Color=C((8, 6, 18)), AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=T + 9, StrokeCap=rc))
-    cv.drawPath(path, skia.Paint(Color=C((236, 240, 255)), AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=T, StrokeCap=rc))
-    cv.drawPath(path, skia.Paint(Color=C((180, 190, 255)), AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=6, StrokeCap=rc))
+    if plains:   # wooden rails: soft contact shadow on the meadow, ink, plank core, sunlit top edge
+        wood = _style.hex2rgb(SG["wood"])
+        cv.save(); cv.translate(10, 16)
+        cv.drawPath(path, skia.Paint(Color=C((10, 20, 6), 120), AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=T + 18, StrokeCap=rc, MaskFilter=blur(10)))
+        cv.restore()
+        cv.drawPath(path, skia.Paint(Color=C((24, 14, 8)), AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=T + 9, StrokeCap=rc))
+        cv.drawPath(path, skia.Paint(Color=C(wood), AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=T, StrokeCap=rc))
+        cv.drawPath(path, skia.Paint(Color=C(lighten(wood, 70)), AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=7, StrokeCap=rc))
+    else:
+        cv.drawPath(path, skia.Paint(Color=C(_style.hex2rgb(SG["track_glow"]), 170), AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=T + 26, StrokeCap=rc, MaskFilter=blur(16)))
+        cv.drawPath(path, skia.Paint(Color=C((8, 6, 18)), AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=T + 9, StrokeCap=rc))
+        cv.drawPath(path, skia.Paint(Color=C(_style.hex2rgb(SG["track_core"])), AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=T, StrokeCap=rc))
+        cv.drawPath(path, skia.Paint(Color=C((180, 190, 255)), AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=6, StrokeCap=rc))
     for m in moving(c, t):
         col = (255, 60, 190) if m[0] == "bar" else (255, 160, 30)
         cv.drawLine(m[1], m[2], m[3], m[4], skia.Paint(Color=C(col, 170), AntiAlias=True, StrokeWidth=T + 24, StrokeCap=rc, MaskFilter=blur(14)))
@@ -737,7 +810,7 @@ def draw_shot(n, look):
                 cv.drawRect(skia.Rect(XL + q * 40, fy + r2 * 20, XL + q * 40 + 40, fy + r2 * 20 + 20),
                             skia.Paint(Color=C((255, 255, 255) if (q + r2) % 2 else (16, 14, 24))))
         if live and t < f1 and not (fx and fx[0] == "flash"):   # course label only before anyone finishes
-            text(cv, "FINISH", 540, fy - 24, 54, (255, 226, 70), stroke=8)
+            text(cv, "FINISH", 540, fy - 24, 54, ACC, stroke=8)
     # ---- sparks ----
     for (te, i, d) in _R["clashes"]:
         age = t - te
@@ -865,7 +938,7 @@ def draw_shot(n, look):
             pz = 1.0 + 0.06 * max(0.0, 1 - (t % 0.5) / 0.18) if t < COUNT else 1.0
             text(cv, cfg.get("hook", "KAUN JEETEGA?"), 540, 165, 104 * pz, (255, 255, 255), stroke=12, alpha=ha)
             if cfg.get("hook_sub"):
-                text(cv, cfg["hook_sub"], 540, 238, 54, (255, 226, 70), stroke=8, alpha=ha)
+                text(cv, cfg["hook_sub"], 540, 238, 54, ACC, stroke=8, alpha=ha)
             if cfg.get("series"):
                 text(cv, cfg["series"], 540, 292, 34, (190, 205, 255), stroke=6, alpha=ha)
             # colour chips under the countdown: "pick one" (fan names when the balls carry them)
@@ -897,7 +970,7 @@ def draw_shot(n, look):
             cv.drawPath(pin_, skia.Paint(Color=C((230, 30, 40), pa), AntiAlias=True))
             text(cv, ptxt, 540 + 22, 272, 38 if pw < 1000 else 38 * 904 / (pw - 96), (20, 20, 30), stroke=0, alpha=pa)
         if t < COUNT:
-            text(cv, str(int(COUNT) - int(t)), 540, 1500, 260 * (1.3 - (t % 1) * 0.3), (255, 226, 70), stroke=14)
+            text(cv, str(int(COUNT) - int(t)), 540, 1500, 260 * (1.3 - (t % 1) * 0.3), ACC, stroke=14)
         elif t < COUNT + 0.7:
             text(cv, "GO!", 540, 1500, 260, (90, 240, 120), stroke=14, alpha=255 * min(1, (COUNT + 0.7 - t) / 0.25))
         la = 0 if t < COUNT + 0.9 else min(255, (t - COUNT - 0.9) / 0.4 * 255)
@@ -962,7 +1035,7 @@ def end_card(cv, B, cfg, w, pl, finish, ea):
     if True:
         tied = [i for i in B["order_final"] if pl[i] == 1]
         if len(tied) > 1:          # dead heat: nobody is declared the winner
-            text(cv, "TIE!", 540, 780, 130, (255, 226, 70), stroke=14, alpha=ea)
+            text(cv, "TIE!", 540, 780, 130, ACC, stroke=14, alpha=ea)
             wl = " & ".join(NAMES[i] for i in tied) + " BARABAR!"
             text(cv, wl, 540, 900, min(96, int(1700 / max(1, len(wl)))), (255, 255, 255), stroke=12, alpha=ea)
         else:
@@ -992,9 +1065,7 @@ def _render_chunk(args):
         look.surf.makeImageSnapshot().save(f"{tmp}/f{n:05d}.jpg", skia.kJPEG, 95)
     return hi - lo
 
-def render(cfg, c, frames, events, finish, tmp, workers=1):
-    import multiprocessing as mp
-    os.makedirs(tmp, exist_ok=True)
+def _prep(cfg, c, frames, events, finish):
     B = build(cfg, c, frames, events, finish)
     if cfg.get("preview_frames"): B["shots"] = B["shots"][:cfg["preview_frames"]]   # local smoke tests only
     bump_t = {}
@@ -1009,6 +1080,12 @@ def render(cfg, c, frames, events, finish, tmp, workers=1):
     for i in imp: imp[i].sort()
     _R.update(cfg=cfg, c=c, frames=frames, events=events, finish=finish, B=B, bump_t=bump_t, imp=imp,
               clashes=[(te, i, d) for (te, kind, i, d) in events if kind == "clash" and d[3] > 300 and te > COUNT])
+    return B
+
+def render(cfg, c, frames, events, finish, tmp, workers=1):
+    import multiprocessing as mp
+    os.makedirs(tmp, exist_ok=True)
+    B = _prep(cfg, c, frames, events, finish)
     N = len(B["shots"]); step = 60
     chunks = [(lo, min(N, lo + step), tmp) for lo in range(0, N, step)]
     if workers > 1:
@@ -1016,6 +1093,25 @@ def render(cfg, c, frames, events, finish, tmp, workers=1):
     else:
         for ch in chunks: _render_chunk(ch)
     return B
+
+def render_still(genome, out_png, seed=7, at=0.42, cfg=None, plate=None):
+    """One representative race frame (contact sheets for the style loop): a live shot ~`at` of the way into the race,
+    picked where the three balls are close together on screen. Returns out_png."""
+    apply_style(genome, plate)
+    cfg = dict(cfg or {"hook": "KAUN JEETEGA?", "hook_sub": "Finish line pe kaun pehle?"})
+    c, fr, ev, fin = simulate(seed)
+    B = _prep(cfg, c, fr, ev, fin)
+    live = [n for n, sh in enumerate(B["shots"]) if sh[0] == "live"]
+    lo = live[int(len(live) * at)]
+    def spread(n):
+        P = B["P_at"](B["shots"][n][1])
+        ys = [P[i][1] for i in range(3)]; return max(ys) - min(ys)
+    cand = live[max(0, live.index(lo) - 40): live.index(lo) + 40]
+    n = min(cand, key=spread)
+    look = Look(c["finish"])
+    draw_shot(n, look)
+    look.surf.makeImageSnapshot().save(out_png, skia.kPNG)
+    return out_png
 
 # ---------------- audio ----------------
 SR = 44100
@@ -1177,6 +1273,7 @@ if __name__ == "__main__":
         TAGS = [str(b.get("abbr") or b["name"])[:6] for b in cfg["balls"]]
     elif NAMES != [b[1] for b in BALLS]:
         TAGS = list(NAMES)          # fan-named balls carry their names too
+    apply_style(_style.choose("shorts", sys.argv[1]))     # genome: champion or explored challenger (-> history)
     s0 = cfg.get("seed", random.randint(1, 10 ** 6))
     best, t_start, n_ok = None, time.time(), 0
     workers = max(1, min(8, os.cpu_count() or 1))
@@ -1214,5 +1311,6 @@ if __name__ == "__main__":
     json.dump({"seed": seed, **info, "photo": B["photo"], "tie": sum(1 for v in B["places"].values() if v == 1) > 1, "lead_changes": len(B["lead_changes"]), "popups": len(B["pops"]),
                "fps": OUT_FPS, "frames": len(B["shots"]),
                "winners": [i for i in B["order_final"] if B["places"][i] == 1], "names": NAMES,
-               "race_end_s": round(B["n_end"] / OUT_FPS, 2)}, open(cfg["out"] + ".json", "w"))
+               "race_end_s": round(B["n_end"] / OUT_FPS, 2), "style_version": _style.active_version("shorts"),
+               "theme": SG["theme"]}, open(cfg["out"] + ".json", "w"))
     print("done", cfg["out"], "photo" if B["photo"] else "", len(B["lead_changes"]), "lead changes", len(B["pops"]), "pop-ups")

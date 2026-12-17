@@ -7,12 +7,15 @@
                   max_tokens=2000)
     obj = L.chat_json(messages, max_tokens=3000)            # JSON-grammar constrained, parsed
     obj = L.chat_json(messages, schema={...})               # constrained to a JSON schema
+    obj = L.see_json("Rate this image ...", ["a.png"], schema={...})   # VISION (needs LLM_MMPROJ, see below)
 
 CLI:  python scripts/local_llm.py start | stop | status | test
 
 env (scripts/setup_llm.sh writes these to $GITHUB_ENV):
   LLM_URL         default http://127.0.0.1:8080
   LLM_BIN         path to llama-server        LLM_MODEL_PATH  path to the .gguf
+  LLM_MMPROJ      optional multimodal projector .gguf (e.g. mmproj-google_gemma-3-12b-it-f16.gguf): the server starts
+                  with --mmproj and accepts images (OpenAI image_url parts, base64 data URLs)
   LLM_CTX         context size (default 8192)  LLM_THREADS     default nproc
   LLM_TIMEOUT     hard cap per request in seconds (default 3600)
   LLM_TG_TPS / LLM_PP_TPS   expected generation / prompt speed, used for timeouts + budgets (defaults 3 / 12,
@@ -81,6 +84,9 @@ def start(wait=600):
     threads = os.environ.get("LLM_THREADS") or str(os.cpu_count() or 4)
     cmd = [bin_, "-m", model, "--host", "127.0.0.1", "--port", port, "-c", str(CTX), "-t", threads,
            "-tb", threads, "-np", "1", "--jinja", "--no-webui"]
+    mmproj = os.environ.get("LLM_MMPROJ")
+    if mmproj and os.path.isfile(mmproj):
+        cmd += ["--mmproj", mmproj]
     cmd += os.environ.get("LLM_SERVER_ARGS", "").split()
     print("starting llama-server:", " ".join(cmd), flush=True)
     log = open(LOG, "ab")
@@ -139,17 +145,36 @@ def count_tokens(text):
         return len(text) // 3 + 1
 
 
+IMG_TOKENS = int(os.environ.get("LLM_IMG_TOKENS", "300"))   # Gemma 3 vision: 256 soft tokens per image (+ wrappers)
+
+
+def _text_of(content):
+    """Text of a message content (str, or OpenAI parts list: images count as IMG_TOKENS each, never their base64)."""
+    if isinstance(content, list):
+        return "\n".join(p.get("text", "") for p in content if isinstance(p, dict) and p.get("type") == "text")
+    return str(content)
+
+
+def _n_images(msgs):
+    return sum(1 for m in msgs if isinstance(m.get("content"), list)
+               for p in m["content"] if isinstance(p, dict) and p.get("type") == "image_url")
+
+
 def _fit(messages, max_tokens, min_out=256):
     """Clamp max_tokens to the context left after the prompt; if the prompt alone leaves less than min_out tokens,
     cut the middle of the longest user message (keeps the instructions at its start and the ask at its end)."""
     msgs = [dict(m) for m in messages]
     n = 0
     for _ in range(6):
-        n = count_tokens("\n".join(str(m.get("content", "")) for m in msgs)) + 16 * len(msgs) + 48
+        n = (count_tokens("\n".join(_text_of(m.get("content", "")) for m in msgs)) + 16 * len(msgs) + 48
+             + IMG_TOKENS * _n_images(msgs))
         room = CTX - n - 32
         if room >= min_out:
             return msgs, max(32, min(max_tokens, room)), n
-        i = max((k for k, m in enumerate(msgs) if m.get("role") == "user"), key=lambda k: len(str(msgs[k]["content"])))
+        cands = [k for k, m in enumerate(msgs) if m.get("role") == "user" and not isinstance(m.get("content"), list)]
+        if not cands:
+            return msgs, max(32, room), n
+        i = max(cands, key=lambda k: len(str(msgs[k]["content"])))
         s = str(msgs[i]["content"])
         n_msg = max(1, count_tokens(s))
         target = n_msg - (min_out - room) - 64          # tokens this message may keep
@@ -235,6 +260,29 @@ def chat_json(messages, temperature=0.7, max_tokens=2048, schema=None, **kw):
 
 def ask_json(prompt, system="Reply with strictly valid JSON only.", **kw):
     return chat_json([{"role": "system", "content": system}, {"role": "user", "content": prompt}], **kw)
+
+
+def image_part(path, max_side=896):
+    """OpenAI image_url part (base64 JPEG data URL), downscaled so the projector does not waste time on pixels."""
+    import base64, io
+    from PIL import Image
+    im = Image.open(path).convert("RGB")
+    im.thumbnail((max_side, max_side))
+    buf = io.BytesIO()
+    im.save(buf, "JPEG", quality=90)
+    return {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()}}
+
+
+def see(prompt, images, system=None, **kw):
+    """Vision chat: one user turn with the images first, then the prompt. Needs a server started with --mmproj."""
+    parts = [image_part(p) for p in images] + [{"type": "text", "text": prompt}]
+    msgs = ([{"role": "system", "content": system}] if system else []) + [{"role": "user", "content": parts}]
+    return chat(msgs, **kw)
+
+
+def see_json(prompt, images, system=None, schema=None, **kw):
+    kw.setdefault("temperature", 0.2)
+    return extract_json(see(prompt, images, system=system, json=True, schema=schema, **kw))
 
 
 def summary():

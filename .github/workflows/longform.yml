@@ -59,6 +59,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # AI-evolved cast look (style.yml publishes it to the data branch daily); fallback = the repo copy in data/style/
+      - name: Latest style genomes
+        run: bash scripts/style_fetch.sh || true
+
       - name: Daily guard / pick the language
         id: guard
         env:

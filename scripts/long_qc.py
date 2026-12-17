@@ -388,6 +388,8 @@ def _taken(plan, poses, t):
 
 def main():
     path = sys.argv[1]
+    import style
+    style.choose("long_cast", path)    # same cast genome as the render (stored in the story json by long2d plan)
     args = sys.argv[2:]
     step = float(args[args.index("--step") + 1]) if "--step" in args else 0.25
     rep = args[args.index("--report") + 1] if "--report" in args else path[:-5] + "_qc.json"

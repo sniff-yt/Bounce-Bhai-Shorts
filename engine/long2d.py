@@ -2083,6 +2083,8 @@ class Renderer:
 # ============================================================================================ entry points
 def plan_cmd(path):
     """Write SFX cues (footsteps, gives, scene whooshes, ambience, thunder) for long_audio.py."""
+    import style
+    style.choose("long_cast", path)    # the episode's genome is picked once here; qc / thumbnail / render reuse it
     story = json.load(open(path, encoding="utf-8"))
     r = Renderer(story, subs=False)
     cues = []
@@ -2162,6 +2164,8 @@ def _worker(path, f0, f1, out, subs):
 
 
 def render_cmd(path, audio=None, frames=None, stills=None, subs=True):
+    import style
+    style.choose("long_cast", path)    # genome version for this video (champion / explored challenger) -> story json
     story = json.load(open(path, encoding="utf-8"))
     base = path[:-5]
     n = int(story["duration"] * FPS)

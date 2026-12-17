@@ -201,4 +201,6 @@ def make(path):
 
 
 if __name__ == "__main__":
+    import style
+    style.choose("long_cast", sys.argv[1])   # same cast genome as the episode render
     make(sys.argv[1])
