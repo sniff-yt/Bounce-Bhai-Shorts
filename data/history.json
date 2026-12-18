@@ -4957,5 +4957,30 @@
   "yt_title": "గర్వవంతుడైన రాజు - వినమ్రత పాఠం | Telugu Moral Story | Bounce Bhai",
   "duration": 575.537,
   "style_version": "L-base"
+ },
+ {
+  "date": "2026-12-18T02:26:02.079293+00:00",
+  "title": "Elimination race 20261218_0217",
+  "hook": "KAUN BAHAR HOGA?",
+  "video_id": "uFA8vw1GKTg",
+  "seed": 3364317,
+  "format": "elim",
+  "genre": null,
+  "topic": "elimination race",
+  "yt_title": "Har lap last ball OUT! Kaun bachega? 😱 | Elimination Race #2 #shorts",
+  "series": "ELIMINATION RACE #2",
+  "names": [
+   "RED",
+   "BLUE",
+   "GREEN",
+   "YELLOW"
+  ],
+  "variant": "elim4",
+  "ab": "elim-h0-n4",
+  "race_kind": "fan",
+  "teams": null,
+  "team_pool": null,
+  "race_fallback": null,
+  "style_version": "S-plains1"
  }
 ]
