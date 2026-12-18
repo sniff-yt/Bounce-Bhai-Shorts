@@ -4982,5 +4982,25 @@
   "team_pool": null,
   "race_fallback": null,
   "style_version": "S-plains1"
+ },
+ {
+  "date": "2026-12-18T14:19:01.408949+00:00",
+  "title": "Ball race 20261218_1412",
+  "hook": "JELLY RACE!",
+  "video_id": "8AN64ygxyD0",
+  "seed": 971440,
+  "format": "race",
+  "genre": null,
+  "topic": "ball race",
+  "yt_title": "Sabse CLOSE race! Kaun jeetega? 🔥 | Ball Race #148 #shorts",
+  "series": "BALL RACE #148",
+  "names": null,
+  "variant": "jelly",
+  "ab": "intense-h1",
+  "race_kind": "fan",
+  "teams": null,
+  "team_pool": null,
+  "race_fallback": null,
+  "style_version": "S-plains1"
  }
 ]
