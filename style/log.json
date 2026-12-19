@@ -1,0 +1,2214 @@
+[
+ {
+  "date": "2026-12-18T10:34:46+00:00",
+  "kind": "long_cast",
+  "champion_before": "L-base",
+  "challenger_before": null,
+  "champion": "L-base",
+  "challenger": null,
+  "decision": "no candidate could be scored (critic unavailable): nothing changes",
+  "perf": {},
+  "seconds": 2201,
+  "candidates": [
+   {
+    "version": "L-base",
+    "source": "champion",
+    "idea": "current champion",
+    "ai": null,
+    "appeal": null,
+    "phone_clarity": null,
+    "colour_harmony": null,
+    "readability": null,
+    "defects": null,
+    "severe": null,
+    "note": null,
+    "guard": [],
+    "genome": null
+   },
+   {
+    "version": "L20261218-7b2951",
+    "source": "llm",
+    "idea": "Enhance facial expressiveness for small mobile screens by boosting eyes and blush.",
+    "ai": null,
+    "appeal": null,
+    "phone_clarity": null,
+    "colour_harmony": null,
+    "readability": null,
+    "defects": null,
+    "severe": null,
+    "note": null,
+    "guard": [],
+    "genome": {
+     "outline": 1.0,
+     "shading": 1.0,
+     "rim": 1.0,
+     "eye_scale": 1.15,
+     "head_scale": 1.0,
+     "saturation": 1.0,
+     "brightness": 1.0,
+     "blush": 1.3,
+     "archetypes": {
+      "man": {
+       "skin_lo": 1,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "short",
+        "side_part",
+        "wavy",
+        "curly"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.02,
+       "accessories": 1.0
+      },
+      "woman": {
+       "skin_lo": 0,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "plait",
+        "bun",
+        "plait"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.02,
+       "accessories": 1.0
+      },
+      "oldman": {
+       "skin_lo": 1,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "bald_ring",
+        "short",
+        "side_part"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 1.0
+      },
+      "oldwoman": {
+       "skin_lo": 0,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "bun"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 1.0
+      },
+      "boy": {
+       "skin_lo": 1,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "short",
+        "curly",
+        "side_part"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 1.0
+      },
+      "girl": {
+       "skin_lo": 0,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "two_plaits",
+        "plait",
+        "bob"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 1.0
+      }
+     }
+    }
+   },
+   {
+    "version": "L20261218-4ebd2b",
+    "source": "llm",
+    "idea": "Shift towards a warmer, festive Indian color palette with more saffron and maroon.",
+    "ai": null,
+    "appeal": null,
+    "phone_clarity": null,
+    "colour_harmony": null,
+    "readability": null,
+    "defects": null,
+    "severe": null,
+    "note": null,
+    "guard": [],
+    "genome": {
+     "outline": 1.0,
+     "shading": 1.0,
+     "rim": 1.0,
+     "eye_scale": 1.0,
+     "head_scale": 1.0,
+     "saturation": 1.15,
+     "brightness": 1.05,
+     "blush": 1.0,
+     "archetypes": {
+      "man": {
+       "skin_lo": 1,
+       "skin_hi": 5,
+       "palette": [
+        "saffron",
+        "maroon",
+        "yellow",
+        "orange",
+        "red",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink"
+       ],
+       "hair_styles": [
+        "short",
+        "side_part",
+        "wavy",
+        "curly"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 1.0
+      },
+      "woman": {
+       "skin_lo": 0,
+       "skin_hi": 5,
+       "palette": [
+        "saffron",
+        "maroon",
+        "yellow",
+        "orange",
+        "red",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink"
+       ],
+       "hair_styles": [
+        "plait",
+        "bun",
+        "plait"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 1.0
+      },
+      "oldman": {
+       "skin_lo": 1,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "bald_ring",
+        "short",
+        "side_part"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 1.0
+      },
+      "oldwoman": {
+       "skin_lo": 0,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "bun"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 1.0
+      },
+      "boy": {
+       "skin_lo": 1,
+       "skin_hi": 5,
+       "palette": [
+        "saffron",
+        "maroon",
+        "yellow",
+        "orange",
+        "red",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink"
+       ],
+       "hair_styles": [
+        "short",
+        "curly",
+        "side_part"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 1.0
+      },
+      "girl": {
+       "skin_lo": 0,
+       "skin_hi": 5,
+       "palette": [
+        "saffron",
+        "maroon",
+        "yellow",
+        "orange",
+        "red",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink"
+       ],
+       "hair_styles": [
+        "two_plaits",
+        "plait",
+        "bob"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 1.0
+      }
+     }
+    }
+   },
+   {
+    "version": "L20261218-c202dd",
+    "source": "llm",
+    "idea": "Bold 'Cut-out' aesthetic with heavy outlines and rim lighting to define silhouettes.",
+    "ai": null,
+    "appeal": null,
+    "phone_clarity": null,
+    "colour_harmony": null,
+    "readability": null,
+    "defects": null,
+    "severe": null,
+    "note": null,
+    "guard": [],
+    "genome": {
+     "outline": 1.3,
+     "shading": 1.0,
+     "rim": 1.4,
+     "eye_scale": 1.0,
+     "head_scale": 1.05,
+     "saturation": 1.0,
+     "brightness": 1.0,
+     "blush": 1.0,
+     "archetypes": {
+      "man": {
+       "skin_lo": 1,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "short",
+        "side_part",
+        "wavy",
+        "curly"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 1.2
+      },
+      "woman": {
+       "skin_lo": 0,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "plait",
+        "bun",
+        "plait"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 1.2
+      },
+      "oldman": {
+       "skin_lo": 1,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "bald_ring",
+        "short",
+        "side_part"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 1.0
+      },
+      "oldwoman": {
+       "skin_lo": 0,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "bun"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 1.0
+      },
+      "boy": {
+       "skin_lo": 1,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "short",
+        "curly",
+        "side_part"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 1.0
+      },
+      "girl": {
+       "skin_lo": 0,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "two_plaits",
+        "plait",
+        "bob"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 1.0
+      }
+     }
+    }
+   },
+   {
+    "version": "L20261218-bf6556",
+    "source": "llm",
+    "idea": "Ultra-cute 'Chibi' proportions for maximum appeal to toddlers.",
+    "ai": null,
+    "appeal": null,
+    "phone_clarity": null,
+    "colour_harmony": null,
+    "readability": null,
+    "defects": null,
+    "severe": null,
+    "note": null,
+    "guard": [],
+    "genome": {
+     "outline": 1.0,
+     "shading": 1.0,
+     "rim": 1.0,
+     "eye_scale": 1.0,
+     "head_scale": 1.1,
+     "saturation": 1.0,
+     "brightness": 1.0,
+     "blush": 1.5,
+     "archetypes": {
+      "man": {
+       "skin_lo": 1,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "short",
+        "side_part",
+        "wavy",
+        "curly"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 1.0
+      },
+      "woman": {
+       "skin_lo": 0,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "plait",
+        "bun",
+        "plait"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 1.0
+      },
+      "oldman": {
+       "skin_lo": 1,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "bald_ring",
+        "short",
+        "side_part"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 1.0
+      },
+      "oldwoman": {
+       "skin_lo": 0,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "bun"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 1.0
+      },
+      "boy": {
+       "skin_lo": 1,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "short",
+        "curly",
+        "side_part"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 0.95,
+       "accessories": 1.0
+      },
+      "girl": {
+       "skin_lo": 0,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "two_plaits",
+        "plait",
+        "bob"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 0.95,
+       "accessories": 1.0
+      }
+     }
+    }
+   },
+   {
+    "version": "L20261218-6ea364",
+    "source": "random",
+    "idea": "random small mutation",
+    "ai": null,
+    "appeal": null,
+    "phone_clarity": null,
+    "colour_harmony": null,
+    "readability": null,
+    "defects": null,
+    "severe": null,
+    "note": null,
+    "guard": [],
+    "genome": {
+     "outline": 0.843,
+     "shading": 1.2638,
+     "rim": 0.7409,
+     "eye_scale": 1.0,
+     "head_scale": 1.0,
+     "saturation": 0.9031,
+     "brightness": 0.9776,
+     "blush": 1.0,
+     "archetypes": {
+      "man": {
+       "skin_lo": 1,
+       "skin_hi": 4,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "short",
+        "wavy",
+        "curly"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 1.0
+      },
+      "woman": {
+       "skin_lo": 0,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "plait",
+        "bun",
+        "plait",
+        "bun"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 0.8544
+      },
+      "oldman": {
+       "skin_lo": 1,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "bald_ring",
+        "short",
+        "side_part",
+        "short"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 1.0
+      },
+      "oldwoman": {
+       "skin_lo": 0,
+       "skin_hi": 4,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "bun"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 1.0
+      },
+      "boy": {
+       "skin_lo": 2,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "short",
+        "curly",
+        "side_part"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 1.0
+      },
+      "girl": {
+       "skin_lo": 0,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "two_plaits",
+        "plait",
+        "bob"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 1.0
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "date": "2026-12-18T11:24:17+00:00",
+  "kind": "shorts",
+  "champion_before": "S-plains1",
+  "challenger_before": null,
+  "champion": "S-plains1",
+  "challenger": null,
+  "decision": "no candidate could be scored (critic unavailable): nothing changes",
+  "perf": {},
+  "seconds": 2971,
+  "candidates": [
+   {
+    "version": "S-plains1",
+    "source": "champion",
+    "idea": "current champion",
+    "ai": null,
+    "appeal": null,
+    "phone_clarity": null,
+    "colour_harmony": null,
+    "readability": null,
+    "defects": null,
+    "severe": null,
+    "note": null,
+    "guard": [],
+    "genome": null
+   },
+   {
+    "version": "S20261218-ccfa98",
+    "source": "random",
+    "idea": "random small mutation",
+    "ai": null,
+    "appeal": null,
+    "phone_clarity": null,
+    "colour_harmony": null,
+    "readability": null,
+    "defects": null,
+    "severe": null,
+    "note": null,
+    "guard": [],
+    "genome": {
+     "theme": "plains",
+     "ball_outline": 4.5,
+     "ball_ring": 3.0,
+     "ball_glow": 0.6614,
+     "ball_gloss": 1.0,
+     "ball_rim": 1.0,
+     "ball_pattern": "none",
+     "ball_sat": 0.958,
+     "ball_val": 1.0072,
+     "ball_hull": 0.06,
+     "grade_contrast": 1.16,
+     "grade_sat": 1.12,
+     "accent": "ffe246",
+     "neon_bg_top": "1e0a3a",
+     "neon_bg_bottom": "041028",
+     "track_glow": "7273ff",
+     "track_core": "ecf0ff",
+     "grass": "67a138",
+     "grass_density": 0.7,
+     "tree_count": 24,
+     "flower_rate": 0.4,
+     "sun_height": 42.0,
+     "sun_warmth": 0.35,
+     "sky_tint": "6fb4ff",
+     "fog": 0.008,
+     "hills": 3,
+     "wood": "8a5a34",
+     "plate_blur": 1.7065,
+     "plate_dim": 0.1382
+    }
+   },
+   {
+    "version": "S20261218-9ecb2c",
+    "source": "random",
+    "idea": "random small mutation",
+    "ai": null,
+    "appeal": null,
+    "phone_clarity": null,
+    "colour_harmony": null,
+    "readability": null,
+    "defects": null,
+    "severe": null,
+    "note": null,
+    "guard": [],
+    "genome": {
+     "theme": "plains",
+     "ball_outline": 4.5,
+     "ball_ring": 3.0,
+     "ball_glow": 0.5363,
+     "ball_gloss": 0.9575,
+     "ball_rim": 1.0,
+     "ball_pattern": "none",
+     "ball_sat": 1.0071,
+     "ball_val": 1.0,
+     "ball_hull": 0.0488,
+     "grade_contrast": 1.1139,
+     "grade_sat": 1.12,
+     "accent": "fffe45",
+     "neon_bg_top": "190b37",
+     "neon_bg_bottom": "010b2f",
+     "track_glow": "8c6eff",
+     "track_core": "ecf0ff",
+     "grass": "5c9e3c",
+     "grass_density": 0.7,
+     "tree_count": 24,
+     "flower_rate": 0.4755,
+     "sun_height": 42.0,
+     "sun_warmth": 0.35,
+     "sky_tint": "668af7",
+     "fog": 0.008,
+     "hills": 2,
+     "wood": "8a5a34",
+     "plate_blur": 2.0,
+     "plate_dim": 0.15
+    }
+   },
+   {
+    "version": "S20261218-809134",
+    "source": "random",
+    "idea": "random small mutation",
+    "ai": null,
+    "appeal": null,
+    "phone_clarity": null,
+    "colour_harmony": null,
+    "readability": null,
+    "defects": null,
+    "severe": null,
+    "note": null,
+    "guard": [],
+    "genome": {
+     "theme": "plains",
+     "ball_outline": 4.5,
+     "ball_ring": 3.0,
+     "ball_glow": 0.8,
+     "ball_gloss": 1.0,
+     "ball_rim": 1.0,
+     "ball_pattern": "none",
+     "ball_sat": 1.0,
+     "ball_val": 1.0,
+     "ball_hull": 0.06,
+     "grade_contrast": 1.16,
+     "grade_sat": 1.1335,
+     "accent": "fbf04d",
+     "neon_bg_top": "1e0a3a",
+     "neon_bg_bottom": "011528",
+     "track_glow": "8c6eff",
+     "track_core": "ecf0ff",
+     "grass": "5c9e3c",
+     "grass_density": 0.7,
+     "tree_count": 24,
+     "flower_rate": 0.4,
+     "sun_height": 42.0,
+     "sun_warmth": 0.0827,
+     "sky_tint": "6fb4ff",
+     "fog": 0.008,
+     "hills": 3,
+     "wood": "8a5a34",
+     "plate_blur": 2.5868,
+     "plate_dim": 0.15
+    }
+   },
+   {
+    "version": "S20261218-40e985",
+    "source": "random",
+    "idea": "random small mutation",
+    "ai": null,
+    "appeal": null,
+    "phone_clarity": null,
+    "colour_harmony": null,
+    "readability": null,
+    "defects": null,
+    "severe": null,
+    "note": null,
+    "guard": [],
+    "genome": {
+     "theme": "plains",
+     "ball_outline": 4.5,
+     "ball_ring": 2.2116,
+     "ball_glow": 0.8,
+     "ball_gloss": 1.0,
+     "ball_rim": 1.0,
+     "ball_pattern": "none",
+     "ball_sat": 1.0,
+     "ball_val": 1.0,
+     "ball_hull": 0.0679,
+     "grade_contrast": 1.16,
+     "grade_sat": 1.12,
+     "accent": "ffe246",
+     "neon_bg_top": "1e0a3a",
+     "neon_bg_bottom": "041028",
+     "track_glow": "8c6eff",
+     "track_core": "f5f5f5",
+     "grass": "5c9e3c",
+     "grass_density": 0.7,
+     "tree_count": 24,
+     "flower_rate": 0.4,
+     "sun_height": 42.0,
+     "sun_warmth": 0.0989,
+     "sky_tint": "6fb4ff",
+     "fog": 0.008,
+     "hills": 3,
+     "wood": "8a5a34",
+     "plate_blur": 2.0,
+     "plate_dim": 0.15
+    }
+   }
+  ]
+ },
+ {
+  "date": "2026-12-19T09:52:07+00:00",
+  "kind": "long_cast",
+  "champion_before": "L-base",
+  "challenger_before": null,
+  "champion": "L-base",
+  "challenger": null,
+  "decision": "no candidate could be scored (critic unavailable): nothing changes",
+  "perf": {},
+  "seconds": 1119,
+  "candidates": [
+   {
+    "version": "L-base",
+    "source": "champion",
+    "idea": "current champion",
+    "ai": null,
+    "appeal": null,
+    "phone_clarity": null,
+    "colour_harmony": null,
+    "readability": null,
+    "defects": null,
+    "severe": null,
+    "note": null,
+    "guard": [],
+    "genome": null
+   },
+   {
+    "version": "L20261219-59a30f",
+    "source": "random",
+    "idea": "random small mutation",
+    "ai": null,
+    "appeal": null,
+    "phone_clarity": null,
+    "colour_harmony": null,
+    "readability": null,
+    "defects": null,
+    "severe": null,
+    "note": null,
+    "guard": [],
+    "genome": {
+     "outline": 1.0,
+     "shading": 1.0,
+     "rim": 1.0,
+     "eye_scale": 1.0,
+     "head_scale": 1.0,
+     "saturation": 0.982,
+     "brightness": 1.0331,
+     "blush": 1.0,
+     "archetypes": {
+      "man": {
+       "skin_lo": 1,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "short",
+        "side_part",
+        "wavy",
+        "curly"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.0093,
+       "accessories": 1.0
+      },
+      "woman": {
+       "skin_lo": 0,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "plait",
+        "bun",
+        "plait"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 0.8534
+      },
+      "oldman": {
+       "skin_lo": 1,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky",
+        "teal"
+       ],
+       "hair_styles": [
+        "bald_ring",
+        "short",
+        "side_part"
+       ],
+       "hair_cols": [
+        0,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 1.0
+      },
+      "oldwoman": {
+       "skin_lo": 0,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "bun"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 0.9989,
+       "accessories": 1.0064
+      },
+      "boy": {
+       "skin_lo": 0,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky",
+        "sky"
+       ],
+       "hair_styles": [
+        "short",
+        "curly",
+        "side_part",
+        "curly"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.019,
+       "accessories": 1.0
+      },
+      "girl": {
+       "skin_lo": 0,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "two_plaits",
+        "plait",
+        "bob"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 1.0
+      }
+     }
+    }
+   },
+   {
+    "version": "L20261219-8e96d6",
+    "source": "random",
+    "idea": "random small mutation",
+    "ai": null,
+    "appeal": null,
+    "phone_clarity": null,
+    "colour_harmony": null,
+    "readability": null,
+    "defects": null,
+    "severe": null,
+    "note": null,
+    "guard": [],
+    "genome": {
+     "outline": 1.0,
+     "shading": 1.0,
+     "rim": 0.9498,
+     "eye_scale": 1.0,
+     "head_scale": 1.0,
+     "saturation": 1.0,
+     "brightness": 1.0,
+     "blush": 1.0,
+     "archetypes": {
+      "man": {
+       "skin_lo": 1,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "short",
+        "side_part",
+        "wavy",
+        "curly"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 1.1296
+      },
+      "woman": {
+       "skin_lo": 0,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "plait",
+        "bun",
+        "plait"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 1.0
+      },
+      "oldman": {
+       "skin_lo": 1,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "bald_ring",
+        "short",
+        "side_part"
+       ],
+       "hair_cols": [
+        0,
+        1
+       ],
+       "width": 1.0,
+       "accessories": 1.0
+      },
+      "oldwoman": {
+       "skin_lo": 1,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky",
+        "purple"
+       ],
+       "hair_styles": [
+        "bun"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 1.0
+      },
+      "boy": {
+       "skin_lo": 1,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "short",
+        "curly",
+        "side_part"
+       ],
+       "hair_cols": [
+        0,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 1.0
+      },
+      "girl": {
+       "skin_lo": 0,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "two_plaits",
+        "plait",
+        "bob"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.0149,
+       "accessories": 1.0
+      }
+     }
+    }
+   },
+   {
+    "version": "L20261219-95aaa4",
+    "source": "random",
+    "idea": "random small mutation",
+    "ai": null,
+    "appeal": null,
+    "phone_clarity": null,
+    "colour_harmony": null,
+    "readability": null,
+    "defects": null,
+    "severe": null,
+    "note": null,
+    "guard": [],
+    "genome": {
+     "outline": 0.901,
+     "shading": 1.1237,
+     "rim": 1.0,
+     "eye_scale": 1.0502,
+     "head_scale": 1.0305,
+     "saturation": 1.0,
+     "brightness": 1.0,
+     "blush": 0.8628,
+     "archetypes": {
+      "man": {
+       "skin_lo": 1,
+       "skin_hi": 4,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "short",
+        "side_part",
+        "wavy",
+        "curly"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 1.0
+      },
+      "woman": {
+       "skin_lo": 0,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "plait",
+        "bun",
+        "plait"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 0.9958,
+       "accessories": 1.0
+      },
+      "oldman": {
+       "skin_lo": 1,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "bald_ring",
+        "short",
+        "side_part"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 1.0
+      },
+      "oldwoman": {
+       "skin_lo": 0,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "bun"
+       ],
+       "hair_cols": [
+        0,
+        2
+       ],
+       "width": 0.9771,
+       "accessories": 1.0
+      },
+      "boy": {
+       "skin_lo": 1,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "short",
+        "curly"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 1.0
+      },
+      "girl": {
+       "skin_lo": 1,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "two_plaits",
+        "plait",
+        "bob"
+       ],
+       "hair_cols": [
+        0,
+        2
+       ],
+       "width": 1.0083,
+       "accessories": 1.0
+      }
+     }
+    }
+   },
+   {
+    "version": "L20261219-888db6",
+    "source": "random",
+    "idea": "random small mutation",
+    "ai": null,
+    "appeal": null,
+    "phone_clarity": null,
+    "colour_harmony": null,
+    "readability": null,
+    "defects": null,
+    "severe": null,
+    "note": null,
+    "guard": [],
+    "genome": {
+     "outline": 1.0,
+     "shading": 0.9706,
+     "rim": 0.9372,
+     "eye_scale": 0.984,
+     "head_scale": 1.0,
+     "saturation": 0.8946,
+     "brightness": 0.993,
+     "blush": 1.0,
+     "archetypes": {
+      "man": {
+       "skin_lo": 1,
+       "skin_hi": 4,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky",
+        "sky"
+       ],
+       "hair_styles": [
+        "short",
+        "side_part",
+        "wavy",
+        "curly"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 0.9924,
+       "accessories": 1.0
+      },
+      "woman": {
+       "skin_lo": 0,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "plait",
+        "bun",
+        "plait"
+       ],
+       "hair_cols": [
+        0,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 1.0
+      },
+      "oldman": {
+       "skin_lo": 1,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "bald_ring",
+        "short",
+        "side_part"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 1.0
+      },
+      "oldwoman": {
+       "skin_lo": 0,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "bun"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.013,
+       "accessories": 1.0
+      },
+      "boy": {
+       "skin_lo": 1,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "short",
+        "curly",
+        "side_part"
+       ],
+       "hair_cols": [
+        0,
+        1,
+        2
+       ],
+       "width": 1.0,
+       "accessories": 1.0
+      },
+      "girl": {
+       "skin_lo": 0,
+       "skin_hi": 5,
+       "palette": [
+        "red",
+        "orange",
+        "green",
+        "blue",
+        "teal",
+        "purple",
+        "pink",
+        "yellow",
+        "maroon",
+        "sky"
+       ],
+       "hair_styles": [
+        "two_plaits",
+        "plait",
+        "bob",
+        "plait"
+       ],
+       "hair_cols": [
+        1,
+        2
+       ],
+       "width": 0.941,
+       "accessories": 1.0
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "date": "2026-12-19T10:11:43+00:00",
+  "kind": "shorts",
+  "champion_before": "S-plains1",
+  "challenger_before": null,
+  "champion": "S-plains1",
+  "challenger": null,
+  "decision": "no candidate could be scored (critic unavailable): nothing changes",
+  "perf": {
+   "S-plains1": {
+    "n": 2,
+    "mean": 0.0,
+    "sd": 0.108
+   }
+  },
+  "seconds": 1175,
+  "candidates": [
+   {
+    "version": "S-plains1",
+    "source": "champion",
+    "idea": "current champion",
+    "ai": null,
+    "appeal": null,
+    "phone_clarity": null,
+    "colour_harmony": null,
+    "readability": null,
+    "defects": null,
+    "severe": null,
+    "note": null,
+    "guard": [],
+    "genome": null
+   },
+   {
+    "version": "S20261219-26d962",
+    "source": "random",
+    "idea": "random small mutation",
+    "ai": null,
+    "appeal": null,
+    "phone_clarity": null,
+    "colour_harmony": null,
+    "readability": null,
+    "defects": null,
+    "severe": null,
+    "note": null,
+    "guard": [],
+    "genome": {
+     "theme": "plains",
+     "ball_outline": 4.5,
+     "ball_ring": 3.0,
+     "ball_glow": 0.8,
+     "ball_gloss": 1.0,
+     "ball_rim": 1.0,
+     "ball_pattern": "none",
+     "ball_sat": 1.0,
+     "ball_val": 1.0518,
+     "ball_hull": 0.06,
+     "grade_contrast": 1.16,
+     "grade_sat": 1.12,
+     "accent": "ffce54",
+     "neon_bg_top": "1e0a3a",
+     "neon_bg_bottom": "041028",
+     "track_glow": "8c6eff",
+     "track_core": "ecf0ff",
+     "grass": "5c9e3c",
+     "grass_density": 0.7,
+     "tree_count": 24,
+     "flower_rate": 0.4,
+     "sun_height": 42.0,
+     "sun_warmth": 0.35,
+     "sky_tint": "6fb4ff",
+     "fog": 0.008,
+     "hills": 3,
+     "wood": "8a5a34",
+     "plate_blur": 3.8391,
+     "plate_dim": 0.15
+    }
+   },
+   {
+    "version": "S20261219-2f99a0",
+    "source": "random",
+    "idea": "random small mutation",
+    "ai": null,
+    "appeal": null,
+    "phone_clarity": null,
+    "colour_harmony": null,
+    "readability": null,
+    "defects": null,
+    "severe": null,
+    "note": null,
+    "guard": [],
+    "genome": {
+     "theme": "plains",
+     "ball_outline": 3.4762,
+     "ball_ring": 1.5353,
+     "ball_glow": 0.8,
+     "ball_gloss": 0.7782,
+     "ball_rim": 1.0,
+     "ball_pattern": "none",
+     "ball_sat": 1.0,
+     "ball_val": 1.0,
+     "ball_hull": 0.06,
+     "grade_contrast": 1.16,
+     "grade_sat": 1.1168,
+     "accent": "ffe246",
+     "neon_bg_top": "1e0a3a",
+     "neon_bg_bottom": "041028",
+     "track_glow": "8c6eff",
+     "track_core": "f2f2f6",
+     "grass": "5c9e3c",
+     "grass_density": 0.7,
+     "tree_count": 24,
+     "flower_rate": 0.4,
+     "sun_height": 42.0,
+     "sun_warmth": 0.35,
+     "sky_tint": "6fb4ff",
+     "fog": 0.01,
+     "hills": 2,
+     "wood": "8a5a34",
+     "plate_blur": 2.0,
+     "plate_dim": 0.15
+    }
+   },
+   {
+    "version": "S20261219-92b45f",
+    "source": "random",
+    "idea": "random small mutation",
+    "ai": null,
+    "appeal": null,
+    "phone_clarity": null,
+    "colour_harmony": null,
+    "readability": null,
+    "defects": null,
+    "severe": null,
+    "note": null,
+    "guard": [],
+    "genome": {
+     "theme": "plains",
+     "ball_outline": 4.5,
+     "ball_ring": 3.6181,
+     "ball_glow": 0.8,
+     "ball_gloss": 1.0,
+     "ball_rim": 1.0,
+     "ball_pattern": "none",
+     "ball_sat": 1.0,
+     "ball_val": 1.0,
+     "ball_hull": 0.058,
+     "grade_contrast": 1.16,
+     "grade_sat": 1.0796,
+     "accent": "ffe246",
+     "neon_bg_top": "1e0a3a",
+     "neon_bg_bottom": "041028",
+     "track_glow": "8c6eff",
+     "track_core": "ecf0ff",
+     "grass": "5c9e3c",
+     "grass_density": 0.7576,
+     "tree_count": 29,
+     "flower_rate": 0.4,
+     "sun_height": 42.0,
+     "sun_warmth": 0.35,
+     "sky_tint": "6fb4ff",
+     "fog": 0.008,
+     "hills": 3,
+     "wood": "8a5a34",
+     "plate_blur": 2.0,
+     "plate_dim": 0.15
+    }
+   },
+   {
+    "version": "S20261219-e481d9",
+    "source": "random",
+    "idea": "random small mutation",
+    "ai": null,
+    "appeal": null,
+    "phone_clarity": null,
+    "colour_harmony": null,
+    "readability": null,
+    "defects": null,
+    "severe": null,
+    "note": null,
+    "guard": [],
+    "genome": {
+     "theme": "plains",
+     "ball_outline": 4.5,
+     "ball_ring": 2.9046,
+     "ball_glow": 1.1372,
+     "ball_gloss": 1.0,
+     "ball_rim": 1.0,
+     "ball_pattern": "none",
+     "ball_sat": 0.9877,
+     "ball_val": 1.0208,
+     "ball_hull": 0.058,
+     "grade_contrast": 1.16,
+     "grade_sat": 1.12,
+     "accent": "ffe246",
+     "neon_bg_top": "1e0a3a",
+     "neon_bg_bottom": "041028",
+     "track_glow": "8c6eff",
+     "track_core": "ecf0ff",
+     "grass": "5c9e3c",
+     "grass_density": 0.7,
+     "tree_count": 19,
+     "flower_rate": 0.0,
+     "sun_height": 42.0,
+     "sun_warmth": 0.5316,
+     "sky_tint": "6fb4ff",
+     "fog": 0.008,
+     "hills": 3,
+     "wood": "83472e",
+     "plate_blur": 2.0,
+     "plate_dim": 0.15
+    }
+   }
+  ]
+ }
+]

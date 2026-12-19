@@ -1,0 +1,41 @@
+{
+ "kind": "shorts",
+ "champion": {
+  "version": "S-plains1",
+  "genome": {
+   "theme": "plains",
+   "ball_outline": 4.5,
+   "ball_ring": 3.0,
+   "ball_glow": 0.8,
+   "ball_gloss": 1.0,
+   "ball_rim": 1.0,
+   "ball_pattern": "none",
+   "ball_sat": 1.0,
+   "ball_val": 1.0,
+   "ball_hull": 0.06,
+   "grade_contrast": 1.16,
+   "grade_sat": 1.12,
+   "accent": "ffe246",
+   "neon_bg_top": "1e0a3a",
+   "neon_bg_bottom": "041028",
+   "track_glow": "8c6eff",
+   "track_core": "ecf0ff",
+   "grass": "5c9e3c",
+   "grass_density": 0.7,
+   "tree_count": 24,
+   "flower_rate": 0.4,
+   "sun_height": 42.0,
+   "sun_warmth": 0.35,
+   "sky_tint": "6fb4ff",
+   "fog": 0.008,
+   "hills": 3,
+   "wood": "8a5a34",
+   "plate_blur": 2.0,
+   "plate_dim": 0.15
+  }
+ },
+ "challenger": null,
+ "explore": 0.2,
+ "updated": "2026-12-19T10:11:43+00:00",
+ "note": "S-plains1 = 3D plains biome (owner request 2026-12-17). The neon look is theme 'neon' (code defaults)."
+}

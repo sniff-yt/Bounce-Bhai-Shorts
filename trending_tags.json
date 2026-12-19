@@ -1,0 +1,1077 @@
+{
+ "date": "2026-12-19",
+ "fetched_at": "2026-12-19T14:28:17+00:00",
+ "region": "IN",
+ "trending": [
+  {
+   "tag": "#funny",
+   "score": 737.3,
+   "freq": 26,
+   "views": 727165879,
+   "channels": 26,
+   "cats": [
+    "1",
+    "10",
+    "19",
+    "20",
+    "22",
+    "23",
+    "24",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#comedy",
+   "score": 644.1,
+   "freq": 23,
+   "views": 564606893,
+   "channels": 23,
+   "cats": [
+    "1",
+    "10",
+    "19",
+    "22",
+    "23",
+    "24",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#gaming",
+   "score": 291.0,
+   "freq": 15,
+   "views": 28877515,
+   "channels": 15,
+   "cats": [
+    "20",
+    "22",
+    "24",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#funnyvideo",
+   "score": 153.4,
+   "freq": 6,
+   "views": 97436089,
+   "channels": 6,
+   "cats": [
+    "1",
+    "20",
+    "22",
+    "24",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#minecraft",
+   "score": 129.5,
+   "freq": 7,
+   "views": 13020153,
+   "channels": 7,
+   "cats": [
+    "20",
+    "22",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#gta5",
+   "score": 115.3,
+   "freq": 12,
+   "views": 24545793,
+   "channels": 12,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#funnyshorts",
+   "score": 105.8,
+   "freq": 4,
+   "views": 183115841,
+   "channels": 4,
+   "cats": [
+    "1",
+    "22",
+    "23",
+    "24",
+    "27"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#indiantheftautosimulator",
+   "score": 89.5,
+   "freq": 5,
+   "views": 7715138,
+   "channels": 5,
+   "cats": [
+    "20",
+    "22",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#indiangame",
+   "score": 89.5,
+   "freq": 5,
+   "views": 7715138,
+   "channels": 5,
+   "cats": [
+    "20",
+    "22",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#gtav",
+   "score": 86.2,
+   "freq": 9,
+   "views": 23401031,
+   "channels": 9,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#fun",
+   "score": 77.9,
+   "freq": 3,
+   "views": 129716971,
+   "channels": 3,
+   "cats": [
+    "1",
+    "10",
+    "23",
+    "24"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#funnymoments",
+   "score": 77.5,
+   "freq": 4,
+   "views": 28402305,
+   "channels": 4,
+   "cats": [
+    "20",
+    "24",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#comedyshorts",
+   "score": 76.3,
+   "freq": 3,
+   "views": 87706646,
+   "channels": 3,
+   "cats": [
+    "1",
+    "22",
+    "24"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#relatable",
+   "score": 75.8,
+   "freq": 6,
+   "views": 78540359,
+   "channels": 6,
+   "cats": [
+    "1",
+    "19",
+    "22",
+    "23",
+    "24"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#shortfeed",
+   "score": 75.6,
+   "freq": 6,
+   "views": 74109356,
+   "channels": 6,
+   "cats": [
+    "1",
+    "20",
+    "22",
+    "24",
+    "28",
+    "all"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#emotionalstory",
+   "score": 73.9,
+   "freq": 3,
+   "views": 49925739,
+   "channels": 3,
+   "cats": [
+    "1",
+    "20",
+    "22",
+    "24",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#gaminglive",
+   "score": 72.7,
+   "freq": 4,
+   "views": 9741845,
+   "channels": 4,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#sherubhai",
+   "score": 71.3,
+   "freq": 8,
+   "views": 7098053,
+   "channels": 8,
+   "cats": [
+    "20",
+    "24",
+    "all"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#viralgaming",
+   "score": 71.2,
+   "freq": 4,
+   "views": 7024994,
+   "channels": 4,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#rockstargames",
+   "score": 71.2,
+   "freq": 4,
+   "views": 6989501,
+   "channels": 4,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#indiantheftauto",
+   "score": 68.4,
+   "freq": 4,
+   "views": 3795340,
+   "channels": 4,
+   "cats": [
+    "20",
+    "22",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#roblox",
+   "score": 67.1,
+   "freq": 4,
+   "views": 2828133,
+   "channels": 4,
+   "cats": [
+    "20",
+    "22",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#schooldays",
+   "score": 65.2,
+   "freq": 5,
+   "views": 139244525,
+   "channels": 5,
+   "cats": [
+    "1",
+    "19",
+    "22",
+    "23",
+    "24"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#childhoodmemories",
+   "score": 64.9,
+   "freq": 5,
+   "views": 127733415,
+   "channels": 5,
+   "cats": [
+    "1",
+    "19",
+    "22",
+    "23",
+    "24"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#freefire",
+   "score": 60.3,
+   "freq": 7,
+   "views": 4221278,
+   "channels": 7,
+   "cats": [
+    "20"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#gta6",
+   "score": 55.7,
+   "freq": 6,
+   "views": 13937363,
+   "channels": 6,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#gtafun",
+   "score": 53.3,
+   "freq": 3,
+   "views": 6824660,
+   "channels": 3,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#gamersofyoutube",
+   "score": 53.3,
+   "freq": 3,
+   "views": 6824660,
+   "channels": 3,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#gamingcommunity",
+   "score": 53.3,
+   "freq": 3,
+   "views": 6824660,
+   "channels": 3,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#gtagameplay",
+   "score": 53.3,
+   "freq": 3,
+   "views": 6824660,
+   "channels": 3,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#gamingshorts",
+   "score": 53.3,
+   "freq": 3,
+   "views": 6824660,
+   "channels": 3,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#gamerlive",
+   "score": 53.3,
+   "freq": 3,
+   "views": 6824660,
+   "channels": 3,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#comedyvideo",
+   "score": 52.6,
+   "freq": 2,
+   "views": 165363276,
+   "channels": 2,
+   "cats": [
+    "1",
+    "22",
+    "24"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#king",
+   "score": 52.4,
+   "freq": 4,
+   "views": 153867104,
+   "channels": 4,
+   "cats": [
+    "1",
+    "10",
+    "24",
+    "all"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#indiantheftautonewupdate",
+   "score": 52.2,
+   "freq": 3,
+   "views": 4857304,
+   "channels": 3,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#indianbikedriving3d",
+   "score": 52.2,
+   "freq": 3,
+   "views": 4857304,
+   "channels": 3,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#gta5mods",
+   "score": 51.9,
+   "freq": 6,
+   "views": 4546941,
+   "channels": 6,
+   "cats": [
+    "20"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#gamingvideo",
+   "score": 51.3,
+   "freq": 3,
+   "views": 3808527,
+   "channels": 3,
+   "cats": [
+    "20",
+    "22",
+    "24",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#familyvlog",
+   "score": 50.7,
+   "freq": 2,
+   "views": 82376591,
+   "channels": 2,
+   "cats": [
+    "1",
+    "22",
+    "24"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#pubgmobile",
+   "score": 50.4,
+   "freq": 4,
+   "views": 73927399,
+   "channels": 4,
+   "cats": [
+    "1",
+    "20",
+    "22",
+    "23",
+    "24",
+    "all"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#2000skids",
+   "score": 48.7,
+   "freq": 2,
+   "views": 41413973,
+   "channels": 2,
+   "cats": [
+    "1",
+    "19",
+    "22",
+    "24"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#90skids",
+   "score": 48.7,
+   "freq": 2,
+   "views": 41413973,
+   "channels": 2,
+   "cats": [
+    "1",
+    "19",
+    "22",
+    "24"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#indianchildhood",
+   "score": 48.7,
+   "freq": 2,
+   "views": 41413973,
+   "channels": 2,
+   "cats": [
+    "1",
+    "19",
+    "22",
+    "24"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#totalgaming",
+   "score": 48.1,
+   "freq": 3,
+   "views": 1454529,
+   "channels": 3,
+   "cats": [
+    "20"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#villagecomedy",
+   "score": 47.7,
+   "freq": 2,
+   "views": 28377806,
+   "channels": 2,
+   "cats": [
+    "1",
+    "24"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#shortslive",
+   "score": 46.0,
+   "freq": 5,
+   "views": 12071078,
+   "channels": 5,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#gtaonline",
+   "score": 45.8,
+   "freq": 5,
+   "views": 10930061,
+   "channels": 5,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#hindistory",
+   "score": 45.5,
+   "freq": 2,
+   "views": 12951063,
+   "channels": 2,
+   "cats": [
+    "1",
+    "24",
+    "27",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#gta5gameplay",
+   "score": 44.1,
+   "freq": 3,
+   "views": 447635,
+   "channels": 3,
+   "cats": [
+    "20"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#hindisong",
+   "score": 43.2,
+   "freq": 3,
+   "views": 3569361,
+   "channels": 3,
+   "cats": [
+    "10",
+    "24",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#shinchan",
+   "score": 42.4,
+   "freq": 5,
+   "views": 3340697,
+   "channels": 5,
+   "cats": [
+    "20",
+    "22",
+    "all"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#dosti",
+   "score": 37.3,
+   "freq": 3,
+   "views": 58444072,
+   "channels": 3,
+   "cats": [
+    "1",
+    "19",
+    "22",
+    "24"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#friends",
+   "score": 37.0,
+   "freq": 3,
+   "views": 49992389,
+   "channels": 3,
+   "cats": [
+    "1",
+    "19",
+    "22",
+    "24"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#memes",
+   "score": 36.8,
+   "freq": 3,
+   "views": 47001116,
+   "channels": 3,
+   "cats": [
+    "1",
+    "10",
+    "23",
+    "24"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#allah",
+   "score": 36.2,
+   "freq": 3,
+   "views": 34277835,
+   "channels": 3,
+   "cats": [
+    "1",
+    "22",
+    "24",
+    "28"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#bollywood",
+   "score": 35.8,
+   "freq": 3,
+   "views": 28799572,
+   "channels": 3,
+   "cats": [
+    "1",
+    "24",
+    "all"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#dogcomedy",
+   "score": 34.1,
+   "freq": 2,
+   "views": 55359293,
+   "channels": 2,
+   "cats": [
+    "15",
+    "22",
+    "24"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#funnydogs",
+   "score": 34.1,
+   "freq": 2,
+   "views": 55359293,
+   "channels": 2,
+   "cats": [
+    "15",
+    "22",
+    "24"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#chaintogethergame",
+   "score": 33.7,
+   "freq": 2,
+   "views": 3028100,
+   "channels": 2,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#indiantheftautosimulatornewupd",
+   "score": 33.6,
+   "freq": 2,
+   "views": 2857834,
+   "channels": 2,
+   "cats": [
+    "20",
+    "22",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#indiantheftaura",
+   "score": 33.6,
+   "freq": 2,
+   "views": 2857834,
+   "channels": 2,
+   "cats": [
+    "20",
+    "22",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#gameplayvideo",
+   "score": 33.6,
+   "freq": 2,
+   "views": 2857834,
+   "channels": 2,
+   "cats": [
+    "20",
+    "22",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#funnygameroblox",
+   "score": 33.6,
+   "freq": 2,
+   "views": 2882735,
+   "channels": 2,
+   "cats": [
+    "20"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#shinchaninhindi",
+   "score": 33.4,
+   "freq": 2,
+   "views": 2669701,
+   "channels": 2,
+   "cats": [
+    "20"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#indiangaming",
+   "score": 33.0,
+   "freq": 2,
+   "views": 2253003,
+   "channels": 2,
+   "cats": [
+    "20",
+    "24",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#gyangaming",
+   "score": 32.1,
+   "freq": 2,
+   "views": 1503287,
+   "channels": 2,
+   "cats": [
+    "20"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#robloxshivangmini",
+   "score": 32.0,
+   "freq": 2,
+   "views": 1453055,
+   "channels": 2,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#robloxhindi",
+   "score": 32.0,
+   "freq": 2,
+   "views": 1453055,
+   "channels": 2,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#gta6gameplay",
+   "score": 31.9,
+   "freq": 2,
+   "views": 1353057,
+   "channels": 2,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#desigamers",
+   "score": 31.6,
+   "freq": 2,
+   "views": 1178474,
+   "channels": 2,
+   "cats": [
+    "20"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#akshaykumar",
+   "score": 31.4,
+   "freq": 4,
+   "views": 13618026,
+   "channels": 4,
+   "cats": [
+    "24",
+    "all"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#golmaal5",
+   "score": 31.4,
+   "freq": 4,
+   "views": 13672964,
+   "channels": 4,
+   "cats": [
+    "23",
+    "24",
+    "all"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#freefireindia",
+   "score": 30.3,
+   "freq": 2,
+   "views": 663704,
+   "channels": 2,
+   "cats": [
+    "20",
+    "22"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#hindimovie",
+   "score": 27.6,
+   "freq": 2,
+   "views": 1899655,
+   "channels": 2,
+   "cats": [
+    "24",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#bhojpurisong",
+   "score": 27.0,
+   "freq": 4,
+   "views": 5618047,
+   "channels": 4,
+   "cats": [
+    "10",
+    "all"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#gta5live",
+   "score": 26.9,
+   "freq": 3,
+   "views": 7811899,
+   "channels": 3,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#proboiz",
+   "score": 26.9,
+   "freq": 3,
+   "views": 7737902,
+   "channels": 3,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#gta5online",
+   "score": 26.7,
+   "freq": 3,
+   "views": 6824660,
+   "channels": 3,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#streamer",
+   "score": 26.7,
+   "freq": 3,
+   "views": 6824660,
+   "channels": 3,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#fails",
+   "score": 26.7,
+   "freq": 3,
+   "views": 6824660,
+   "channels": 3,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": false
+  }
+ ],
+ "evergreen": {
+  "short": [
+   "#shorts",
+   "#ballrace",
+   "#marblerace",
+   "#satisfying",
+   "#physics",
+   "#simulation",
+   "#guessthewinner",
+   "#animation",
+   "#bouncebhai"
+  ],
+  "te": [
+   "#moralstory",
+   "#telugustories",
+   "#telugukathalu",
+   "#cartoon",
+   "#bouncebhai",
+   "#telugucartoon"
+  ],
+  "hi": [
+   "#moralstory",
+   "#hindikahani",
+   "#hindistories",
+   "#cartoon",
+   "#bouncebhai",
+   "#kahaniya"
+  ],
+  "en": [
+   "#moralstory",
+   "#englishstories",
+   "#kidsstories",
+   "#cartoon",
+   "#bouncebhai",
+   "#bedtimestories"
+  ]
+ }
+}
