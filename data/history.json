@@ -5046,5 +5046,25 @@
   "team_pool": null,
   "race_fallback": null,
   "style_version": "S-plains1"
+ },
+ {
+  "date": "2026-12-19T14:32:04.457888+00:00",
+  "title": "Ball race 20261219_1427",
+  "hook": "JELLY RACE!",
+  "video_id": "Nyv9dDwzeWM",
+  "seed": 667080,
+  "format": "race",
+  "genre": null,
+  "topic": "ball race",
+  "yt_title": "3 second mein winner guess karo 🏁 | Ball Race #150 #shorts",
+  "series": "BALL RACE #150",
+  "names": null,
+  "variant": "jelly",
+  "ab": "race-h0",
+  "race_kind": "fan",
+  "teams": null,
+  "team_pool": null,
+  "race_fallback": null,
+  "style_version": "S-plains1"
  }
 ]
