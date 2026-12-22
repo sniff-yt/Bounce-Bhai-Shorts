@@ -5156,5 +5156,25 @@
   "team_pool": null,
   "race_fallback": null,
   "style_version": null
+ },
+ {
+  "date": "2026-12-22T08:02:15.809344+00:00",
+  "title": "Ball multiply 20261222_0759",
+  "hook": "HAR BOUNCE = +1 BALL!",
+  "video_id": "nmkxzGO97j4",
+  "seed": 11721,
+  "format": "multiply",
+  "genre": null,
+  "topic": "ball multiply",
+  "yt_title": "Har bounce = +1 ball 🤯 | Ball Multiply #7 #shorts",
+  "series": "BALL MULTIPLY #7",
+  "names": null,
+  "variant": null,
+  "ab": null,
+  "race_kind": null,
+  "teams": null,
+  "team_pool": null,
+  "race_fallback": null,
+  "style_version": null
  }
 ]
