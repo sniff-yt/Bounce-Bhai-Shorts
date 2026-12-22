@@ -5176,5 +5176,25 @@
   "team_pool": null,
   "race_fallback": null,
   "style_version": null
+ },
+ {
+  "date": "2026-12-22T16:20:47.140482+00:00",
+  "title": "Ball race 20261222_1614",
+  "hook": "KAUN JEETEGA?",
+  "video_id": "8Bc2D13dToM",
+  "seed": 515882,
+  "format": "race",
+  "genre": null,
+  "topic": "ball race",
+  "yt_title": "Last frame tak suspense! 😱🔥 | Ball Race #151 #shorts",
+  "series": "BALL RACE #151",
+  "names": null,
+  "variant": "intense",
+  "ab": "intense-h3",
+  "race_kind": "fan",
+  "teams": null,
+  "team_pool": null,
+  "race_fallback": null,
+  "style_version": "S-plains1"
  }
 ]
