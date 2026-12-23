@@ -5241,5 +5241,31 @@
   "team_pool": null,
   "race_fallback": null,
   "style_version": null
+ },
+ {
+  "date": "2026-12-23T16:13:18.235200+00:00",
+  "title": "Elimination race 20261223_1600",
+  "hook": "KAUN BAHAR HOGA?",
+  "video_id": "KqQNsAwrDng",
+  "seed": 5490185,
+  "format": "elim",
+  "genre": null,
+  "topic": "elimination race",
+  "yt_title": "Sirf 1 bachega! Kaun jeetega? 🏆 | Elimination Race #7 #shorts",
+  "series": "ELIMINATION RACE #7",
+  "names": [
+   "RED",
+   "BLUE",
+   "GREEN",
+   "YELLOW",
+   "PURPLE"
+  ],
+  "variant": "elim5",
+  "ab": "elim-h2-n5",
+  "race_kind": "fan",
+  "teams": null,
+  "team_pool": null,
+  "race_fallback": null,
+  "style_version": "S-plains1"
  }
 ]
