@@ -5221,5 +5221,25 @@
   "team_pool": null,
   "race_fallback": null,
   "style_version": "S-plains1"
+ },
+ {
+  "date": "2026-12-23T10:40:08.606450+00:00",
+  "title": "Ball escape 20261223_1038",
+  "hook": "Kitne hit mein deewar tootegi?",
+  "video_id": "-Xfk-yGqaKk",
+  "seed": 78396,
+  "format": "sim",
+  "genre": null,
+  "topic": "ball escape",
+  "yt_title": "Kitne hit mein deewar tootegi? 🧱 | Ball Escape #48 #shorts",
+  "series": "BALL ESCAPE #48",
+  "names": null,
+  "variant": "break",
+  "ab": "break-h1",
+  "race_kind": null,
+  "teams": null,
+  "team_pool": null,
+  "race_fallback": null,
+  "style_version": null
  }
 ]
