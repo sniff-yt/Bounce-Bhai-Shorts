@@ -5196,5 +5196,30 @@
   "team_pool": null,
   "race_fallback": null,
   "style_version": "S-plains1"
+ },
+ {
+  "date": "2026-12-23T02:25:43.211459+00:00",
+  "title": "Elimination race 20261223_0217",
+  "hook": "KAUN BAHAR HOGA?",
+  "video_id": "3Afy5WB9a6A",
+  "seed": 9498663,
+  "format": "elim",
+  "genre": null,
+  "topic": "elimination race",
+  "yt_title": "Kaun pehle OUT hoga? Comment karo 👇 | Elimination Race #6 #shorts",
+  "series": "ELIMINATION RACE #6",
+  "names": [
+   "RED",
+   "BLUE",
+   "GREEN",
+   "YELLOW"
+  ],
+  "variant": "elim4",
+  "ab": "elim-h3-n4",
+  "race_kind": "fan",
+  "teams": null,
+  "team_pool": null,
+  "race_fallback": null,
+  "style_version": "S-plains1"
  }
 ]
