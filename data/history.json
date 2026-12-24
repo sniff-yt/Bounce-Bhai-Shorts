@@ -5267,5 +5267,25 @@
   "team_pool": null,
   "race_fallback": null,
   "style_version": "S-plains1"
+ },
+ {
+  "date": "2026-12-24T02:00:43.323569+00:00",
+  "title": "Ball escape 20261224_0158",
+  "hook": "Kitne bounce mein bahar niklegi?",
+  "video_id": "useCci624gQ",
+  "seed": 22370,
+  "format": "sim",
+  "genre": null,
+  "topic": "ball escape",
+  "yt_title": "Kitne bounce mein bahar niklegi? 🤯 | Ball Escape #49 #shorts",
+  "series": "BALL ESCAPE #49",
+  "names": null,
+  "variant": "gap",
+  "ab": "sim-h1",
+  "race_kind": null,
+  "teams": null,
+  "team_pool": null,
+  "race_fallback": null,
+  "style_version": null
  }
 ]
