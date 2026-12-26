@@ -6,7 +6,6 @@ from yt_client import youtube, CHANNEL
 
 try:
     yt = youtube(check_channel=False)
-    yt.channels().list(part="id", id=CHANNEL).execute()
 except RefreshError as e:
     # Expired/revoked YouTube sign-in: no code change can fix this, it needs a new Google consent
     # (run the "YouTube sign-in (phone friendly)" workflow). Keep the old numbers, flag it, don't fail
