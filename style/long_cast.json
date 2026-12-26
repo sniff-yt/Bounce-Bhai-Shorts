@@ -1,0 +1,189 @@
+{
+ "kind": "long_cast",
+ "champion": {
+  "version": "L-base",
+  "genome": {
+   "outline": 1.0,
+   "shading": 1.0,
+   "rim": 1.0,
+   "eye_scale": 1.0,
+   "head_scale": 1.0,
+   "saturation": 1.0,
+   "brightness": 1.0,
+   "blush": 1.0,
+   "archetypes": {
+    "man": {
+     "skin_lo": 1,
+     "skin_hi": 5,
+     "palette": [
+      "red",
+      "orange",
+      "green",
+      "blue",
+      "teal",
+      "purple",
+      "pink",
+      "yellow",
+      "maroon",
+      "sky"
+     ],
+     "hair_styles": [
+      "short",
+      "side_part",
+      "wavy",
+      "curly"
+     ],
+     "hair_cols": [
+      0,
+      1,
+      2
+     ],
+     "width": 1.0,
+     "accessories": 1.0
+    },
+    "woman": {
+     "skin_lo": 0,
+     "skin_hi": 5,
+     "palette": [
+      "red",
+      "orange",
+      "green",
+      "blue",
+      "teal",
+      "purple",
+      "pink",
+      "yellow",
+      "maroon",
+      "sky"
+     ],
+     "hair_styles": [
+      "plait",
+      "bun",
+      "plait"
+     ],
+     "hair_cols": [
+      0,
+      1,
+      2
+     ],
+     "width": 1.0,
+     "accessories": 1.0
+    },
+    "oldman": {
+     "skin_lo": 1,
+     "skin_hi": 5,
+     "palette": [
+      "red",
+      "orange",
+      "green",
+      "blue",
+      "teal",
+      "purple",
+      "pink",
+      "yellow",
+      "maroon",
+      "sky"
+     ],
+     "hair_styles": [
+      "bald_ring",
+      "short",
+      "side_part"
+     ],
+     "hair_cols": [
+      0,
+      1,
+      2
+     ],
+     "width": 1.0,
+     "accessories": 1.0
+    },
+    "oldwoman": {
+     "skin_lo": 0,
+     "skin_hi": 5,
+     "palette": [
+      "red",
+      "orange",
+      "green",
+      "blue",
+      "teal",
+      "purple",
+      "pink",
+      "yellow",
+      "maroon",
+      "sky"
+     ],
+     "hair_styles": [
+      "bun"
+     ],
+     "hair_cols": [
+      0,
+      1,
+      2
+     ],
+     "width": 1.0,
+     "accessories": 1.0
+    },
+    "boy": {
+     "skin_lo": 1,
+     "skin_hi": 5,
+     "palette": [
+      "red",
+      "orange",
+      "green",
+      "blue",
+      "teal",
+      "purple",
+      "pink",
+      "yellow",
+      "maroon",
+      "sky"
+     ],
+     "hair_styles": [
+      "short",
+      "curly",
+      "side_part"
+     ],
+     "hair_cols": [
+      0,
+      1,
+      2
+     ],
+     "width": 1.0,
+     "accessories": 1.0
+    },
+    "girl": {
+     "skin_lo": 0,
+     "skin_hi": 5,
+     "palette": [
+      "red",
+      "orange",
+      "green",
+      "blue",
+      "teal",
+      "purple",
+      "pink",
+      "yellow",
+      "maroon",
+      "sky"
+     ],
+     "hair_styles": [
+      "two_plaits",
+      "plait",
+      "bob"
+     ],
+     "hair_cols": [
+      0,
+      1,
+      2
+     ],
+     "width": 1.0,
+     "accessories": 1.0
+    }
+   }
+  }
+ },
+ "challenger": null,
+ "explore": 0.2,
+ "updated": "2026-12-26T10:56:17+00:00",
+ "note": "L-base = the hand-made look before genomes (exactly today's render)."
+}
