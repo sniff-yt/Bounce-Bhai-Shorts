@@ -5367,5 +5367,31 @@
   "team_pool": null,
   "race_fallback": null,
   "style_version": null
+ },
+ {
+  "date": "2026-12-26T16:04:37.920536+00:00",
+  "title": "Elimination race 20261226_1555",
+  "hook": "KAUN BAHAR HOGA?",
+  "video_id": "FBW7kP8eRhk",
+  "seed": 2381705,
+  "format": "elim",
+  "genre": null,
+  "topic": "elimination race",
+  "yt_title": "Elimination race! Apna colour chuno 🔴🔵🟢🟡🟣 | Elimination Race #8 #shorts",
+  "series": "ELIMINATION RACE #8",
+  "names": [
+   "RED",
+   "BLUE",
+   "GREEN",
+   "YELLOW",
+   "PURPLE"
+  ],
+  "variant": "elim5",
+  "ab": "elim-h1-n5",
+  "race_kind": "fan",
+  "teams": null,
+  "team_pool": null,
+  "race_fallback": null,
+  "style_version": "S-plains1"
  }
 ]
