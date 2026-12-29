@@ -5433,5 +5433,29 @@
   "team_pool": null,
   "race_fallback": null,
   "style_version": null
+ },
+ {
+  "date": "2026-12-29T02:30:19.737718+00:00",
+  "title": "Elimination race 20261229_0223",
+  "hook": "KAUN BAHAR HOGA?",
+  "video_id": "YbyBGD5ZSm4",
+  "seed": 5245476,
+  "format": "elim",
+  "genre": null,
+  "topic": "elimination race",
+  "yt_title": "Har lap last ball OUT! Kaun bachega? 😱 | Elimination Race #9 #shorts",
+  "series": "ELIMINATION RACE #9",
+  "names": [
+   "RED",
+   "BLUE",
+   "GREEN"
+  ],
+  "variant": "elim3",
+  "ab": "elim-h0-n3",
+  "race_kind": "fan",
+  "teams": null,
+  "team_pool": null,
+  "race_fallback": null,
+  "style_version": "S-plains1"
  }
 ]
