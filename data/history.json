@@ -5477,5 +5477,25 @@
   "team_pool": null,
   "race_fallback": null,
   "style_version": null
+ },
+ {
+  "date": "2026-12-29T13:51:44.221588+00:00",
+  "title": "Ball escape 20261229_1349",
+  "hook": "Kitne hit mein deewar tootegi?",
+  "video_id": "KNNC8QhQo7U",
+  "seed": 86489,
+  "format": "sim",
+  "genre": null,
+  "topic": "ball escape",
+  "yt_title": "Kitne hit mein deewar tootegi? 🧱 | Ball Escape #55 #shorts",
+  "series": "BALL ESCAPE #55",
+  "names": null,
+  "variant": "break",
+  "ab": "break-h1",
+  "race_kind": null,
+  "teams": null,
+  "team_pool": null,
+  "race_fallback": null,
+  "style_version": null
  }
 ]
