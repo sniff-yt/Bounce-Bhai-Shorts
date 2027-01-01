@@ -5612,5 +5612,25 @@
   "team_pool": null,
   "race_fallback": null,
   "style_version": "S-plains1"
+ },
+ {
+  "date": "2027-01-01T08:15:17.433113+00:00",
+  "title": "Ball escape 20270101_0812",
+  "hook": "Deewar tod ke nikal paayegi?",
+  "video_id": "yi8Cs0DS6BA",
+  "seed": 3547,
+  "format": "sim",
+  "genre": null,
+  "topic": "ball escape",
+  "yt_title": "Deewar tod ke nikal paayegi? 😱🧱 | Ball Escape #58 #shorts",
+  "series": "BALL ESCAPE #58",
+  "names": null,
+  "variant": "break",
+  "ab": "break-h2",
+  "race_kind": null,
+  "teams": null,
+  "team_pool": null,
+  "race_fallback": null,
+  "style_version": null
  }
 ]
