@@ -1,0 +1,1066 @@
+{
+ "date": "2027-01-03",
+ "fetched_at": "2027-01-02T20:13:23+00:00",
+ "region": "IN",
+ "trending": [
+  {
+   "tag": "#funny",
+   "score": 650.5,
+   "freq": 23,
+   "views": 688246982,
+   "channels": 22,
+   "cats": [
+    "1",
+    "20",
+    "22",
+    "23",
+    "24",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#comedy",
+   "score": 557.2,
+   "freq": 20,
+   "views": 507936341,
+   "channels": 20,
+   "cats": [
+    "1",
+    "20",
+    "22",
+    "23",
+    "24"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#gaming",
+   "score": 225.2,
+   "freq": 11,
+   "views": 75086808,
+   "channels": 11,
+   "cats": [
+    "20",
+    "24",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#funnyvideo",
+   "score": 161.2,
+   "freq": 6,
+   "views": 247991607,
+   "channels": 6,
+   "cats": [
+    "1",
+    "22",
+    "23",
+    "24"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#comedyshorts",
+   "score": 125.1,
+   "freq": 5,
+   "views": 65884379,
+   "channels": 5,
+   "cats": [
+    "1",
+    "22",
+    "23",
+    "24"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#hindisong",
+   "score": 123.4,
+   "freq": 5,
+   "views": 51532254,
+   "channels": 5,
+   "cats": [
+    "1",
+    "10",
+    "24",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#gaminglive",
+   "score": 120.1,
+   "freq": 6,
+   "views": 49955562,
+   "channels": 6,
+   "cats": [
+    "20",
+    "24",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#minecraft",
+   "score": 109.5,
+   "freq": 6,
+   "views": 10414691,
+   "channels": 6,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#happynewyear",
+   "score": 97.7,
+   "freq": 4,
+   "views": 43219318,
+   "channels": 4,
+   "cats": [
+    "1",
+    "20",
+    "23",
+    "24"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#roblox",
+   "score": 86.7,
+   "freq": 5,
+   "views": 4663452,
+   "channels": 5,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#animation",
+   "score": 78.0,
+   "freq": 3,
+   "views": 132136471,
+   "channels": 3,
+   "cats": [
+    "1",
+    "22",
+    "24"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#funnyshorts",
+   "score": 76.6,
+   "freq": 3,
+   "views": 94774009,
+   "channels": 3,
+   "cats": [
+    "1",
+    "22",
+    "24"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#3danimation",
+   "score": 75.6,
+   "freq": 3,
+   "views": 74605854,
+   "channels": 3,
+   "cats": [
+    "1",
+    "22",
+    "24",
+    "27"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#hindikahani",
+   "score": 75.5,
+   "freq": 3,
+   "views": 73778999,
+   "channels": 3,
+   "cats": [
+    "1",
+    "22",
+    "24",
+    "27"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#hindistory",
+   "score": 74.6,
+   "freq": 3,
+   "views": 59040240,
+   "channels": 3,
+   "cats": [
+    "1",
+    "24",
+    "27"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#freefire",
+   "score": 73.0,
+   "freq": 8,
+   "views": 10549321,
+   "channels": 8,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#happynewyear2027",
+   "score": 72.5,
+   "freq": 3,
+   "views": 35261722,
+   "channels": 3,
+   "cats": [
+    "1",
+    "10",
+    "23",
+    "24",
+    "27",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#gta5",
+   "score": 72.3,
+   "freq": 8,
+   "views": 8939625,
+   "channels": 8,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#totalgaming",
+   "score": 69.4,
+   "freq": 4,
+   "views": 4761496,
+   "channels": 4,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#song",
+   "score": 62.4,
+   "freq": 5,
+   "views": 62492903,
+   "channels": 5,
+   "cats": [
+    "1",
+    "10",
+    "22",
+    "24",
+    "all"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#gta6gameplay",
+   "score": 54.1,
+   "freq": 3,
+   "views": 8588072,
+   "channels": 3,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#gtav",
+   "score": 53.7,
+   "freq": 6,
+   "views": 7738777,
+   "channels": 6,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#gamingcommunity",
+   "score": 53.6,
+   "freq": 3,
+   "views": 7444010,
+   "channels": 3,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#freefirelive",
+   "score": 53.6,
+   "freq": 6,
+   "views": 7411600,
+   "channels": 6,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#cinematic",
+   "score": 53.3,
+   "freq": 4,
+   "views": 215333922,
+   "channels": 4,
+   "cats": [
+    "1",
+    "24",
+    "27",
+    "28"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#comedyfilms",
+   "score": 53.0,
+   "freq": 2,
+   "views": 192225061,
+   "channels": 2,
+   "cats": [
+    "1",
+    "24"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#gtavgameplay",
+   "score": 52.0,
+   "freq": 3,
+   "views": 4603520,
+   "channels": 3,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#freefiregameplay",
+   "score": 51.8,
+   "freq": 3,
+   "views": 4428612,
+   "channels": 3,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#school",
+   "score": 51.6,
+   "freq": 4,
+   "views": 113672351,
+   "channels": 4,
+   "cats": [
+    "1",
+    "22",
+    "24"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#fun",
+   "score": 51.3,
+   "freq": 2,
+   "views": 103430167,
+   "channels": 2,
+   "cats": [
+    "1",
+    "22",
+    "24"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#cutebaby",
+   "score": 51.3,
+   "freq": 2,
+   "views": 103430167,
+   "channels": 2,
+   "cats": [
+    "1",
+    "22",
+    "24"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#gamerfleet",
+   "score": 50.6,
+   "freq": 3,
+   "views": 3055018,
+   "channels": 3,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#schoollife",
+   "score": 50.5,
+   "freq": 4,
+   "views": 76672651,
+   "channels": 4,
+   "cats": [
+    "1",
+    "22",
+    "24"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#familyfun",
+   "score": 50.2,
+   "freq": 2,
+   "views": 71041658,
+   "channels": 2,
+   "cats": [
+    "1",
+    "24"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#story",
+   "score": 50.0,
+   "freq": 2,
+   "views": 65893425,
+   "channels": 2,
+   "cats": [
+    "1",
+    "22",
+    "24",
+    "28"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#emotionalstory",
+   "score": 49.1,
+   "freq": 2,
+   "views": 46514829,
+   "channels": 2,
+   "cats": [
+    "1",
+    "22",
+    "24"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#newyear",
+   "score": 49.0,
+   "freq": 2,
+   "views": 45672394,
+   "channels": 2,
+   "cats": [
+    "1",
+    "22",
+    "24"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#freefireindia",
+   "score": 49.0,
+   "freq": 3,
+   "views": 1892547,
+   "channels": 3,
+   "cats": [
+    "20"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#telugumovies",
+   "score": 48.7,
+   "freq": 2,
+   "views": 40821405,
+   "channels": 2,
+   "cats": [
+    "1",
+    "24",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#desifamily",
+   "score": 48.7,
+   "freq": 2,
+   "views": 40505082,
+   "channels": 2,
+   "cats": [
+    "1",
+    "24",
+    "27"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#haryanvicomedy",
+   "score": 48.7,
+   "freq": 2,
+   "views": 40591407,
+   "channels": 2,
+   "cats": [
+    "1",
+    "22",
+    "24"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#funnycomedyshorts",
+   "score": 48.7,
+   "freq": 2,
+   "views": 40591407,
+   "channels": 2,
+   "cats": [
+    "1",
+    "22",
+    "24"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#familyfitness",
+   "score": 48.7,
+   "freq": 2,
+   "views": 40591407,
+   "channels": 2,
+   "cats": [
+    "1",
+    "22",
+    "24"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#sasbahucomedy",
+   "score": 48.7,
+   "freq": 2,
+   "views": 40591407,
+   "channels": 2,
+   "cats": [
+    "1",
+    "22",
+    "24"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#sasbahukicomedy",
+   "score": 48.7,
+   "freq": 2,
+   "views": 40591407,
+   "channels": 2,
+   "cats": [
+    "1",
+    "22",
+    "24"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#familyvlog",
+   "score": 48.7,
+   "freq": 2,
+   "views": 40591407,
+   "channels": 2,
+   "cats": [
+    "1",
+    "22",
+    "24"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#comedyvideo",
+   "score": 48.7,
+   "freq": 2,
+   "views": 40591407,
+   "channels": 2,
+   "cats": [
+    "1",
+    "22",
+    "24"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#family",
+   "score": 48.7,
+   "freq": 2,
+   "views": 40591407,
+   "channels": 2,
+   "cats": [
+    "1",
+    "22",
+    "24"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#sasbahustory",
+   "score": 48.7,
+   "freq": 2,
+   "views": 40591407,
+   "channels": 2,
+   "cats": [
+    "1",
+    "22",
+    "24"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#hindicomedyvideo",
+   "score": 48.7,
+   "freq": 2,
+   "views": 40591407,
+   "channels": 2,
+   "cats": [
+    "1",
+    "22",
+    "24"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#myfamily",
+   "score": 48.7,
+   "freq": 2,
+   "views": 40591407,
+   "channels": 2,
+   "cats": [
+    "1",
+    "22",
+    "24"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#viralcomedyshorts",
+   "score": 48.7,
+   "freq": 2,
+   "views": 40591407,
+   "channels": 2,
+   "cats": [
+    "1",
+    "22",
+    "24"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#prabhas",
+   "score": 48.0,
+   "freq": 4,
+   "views": 31659991,
+   "channels": 4,
+   "cats": [
+    "1",
+    "10",
+    "24",
+    "all"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#comedyvideos",
+   "score": 47.9,
+   "freq": 2,
+   "views": 30967029,
+   "channels": 2,
+   "cats": [
+    "1",
+    "23",
+    "24"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#telugufunnyvideos",
+   "score": 46.9,
+   "freq": 2,
+   "views": 20912873,
+   "channels": 2,
+   "cats": [
+    "1",
+    "23"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#gtaonline",
+   "score": 46.5,
+   "freq": 5,
+   "views": 14316604,
+   "channels": 5,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#shortslive",
+   "score": 45.1,
+   "freq": 5,
+   "views": 8725854,
+   "channels": 5,
+   "cats": [
+    "20"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#hindisongs",
+   "score": 44.2,
+   "freq": 3,
+   "views": 23285263,
+   "channels": 3,
+   "cats": [
+    "10",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#kdramaedit",
+   "score": 40.0,
+   "freq": 3,
+   "views": 214998303,
+   "channels": 3,
+   "cats": [
+    "1",
+    "22",
+    "24"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#kdrama",
+   "score": 40.0,
+   "freq": 3,
+   "views": 214998303,
+   "channels": 3,
+   "cats": [
+    "1",
+    "22",
+    "24"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#sad",
+   "score": 38.4,
+   "freq": 3,
+   "views": 102384690,
+   "channels": 3,
+   "cats": [
+    "1",
+    "22",
+    "24"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#ytshort",
+   "score": 38.3,
+   "freq": 3,
+   "views": 94663306,
+   "channels": 3,
+   "cats": [
+    "1",
+    "22",
+    "24"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#relatable",
+   "score": 37.9,
+   "freq": 3,
+   "views": 78165138,
+   "channels": 2,
+   "cats": [
+    "1",
+    "24"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#gta6",
+   "score": 36.6,
+   "freq": 4,
+   "views": 10959651,
+   "channels": 4,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#sandeepreddyvanga",
+   "score": 36.0,
+   "freq": 3,
+   "views": 31388984,
+   "channels": 3,
+   "cats": [
+    "1",
+    "10",
+    "24",
+    "all"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#minecraftgameplay",
+   "score": 35.4,
+   "freq": 2,
+   "views": 6289056,
+   "channels": 2,
+   "cats": [
+    "20"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#minecraftbut",
+   "score": 35.4,
+   "freq": 2,
+   "views": 6289056,
+   "channels": 2,
+   "cats": [
+    "20"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#minecraftchallenge",
+   "score": 35.4,
+   "freq": 2,
+   "views": 6289056,
+   "channels": 2,
+   "cats": [
+    "20"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#funnymoments",
+   "score": 34.5,
+   "freq": 2,
+   "views": 4328960,
+   "channels": 2,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#challenge",
+   "score": 34.1,
+   "freq": 2,
+   "views": 3650878,
+   "channels": 2,
+   "cats": [
+    "20",
+    "24",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#freefiremax",
+   "score": 33.8,
+   "freq": 4,
+   "views": 3178593,
+   "channels": 4,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": false
+  },
+  {
+   "tag": "#hindimovies",
+   "score": 33.3,
+   "freq": 2,
+   "views": 36839799,
+   "channels": 2,
+   "cats": [
+    "10",
+    "24",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#gamingshorts",
+   "score": 33.1,
+   "freq": 2,
+   "views": 2295169,
+   "channels": 2,
+   "cats": [
+    "20",
+    "22",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#hindi",
+   "score": 32.4,
+   "freq": 2,
+   "views": 22905365,
+   "channels": 2,
+   "cats": [
+    "10",
+    "22",
+    "24",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#gta5gameplay",
+   "score": 32.3,
+   "freq": 2,
+   "views": 1606705,
+   "channels": 2,
+   "cats": [
+    "20"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#gta5hindi",
+   "score": 32.2,
+   "freq": 2,
+   "views": 1532492,
+   "channels": 2,
+   "cats": [
+    "20"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#gameplay",
+   "score": 32.0,
+   "freq": 2,
+   "views": 1414196,
+   "channels": 2,
+   "cats": [
+    "20",
+    "22",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#robloxhindi",
+   "score": 31.6,
+   "freq": 2,
+   "views": 1216644,
+   "channels": 2,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#robloxshivangmini",
+   "score": 31.6,
+   "freq": 2,
+   "views": 1216644,
+   "channels": 2,
+   "cats": [
+    "20",
+    "all"
+   ],
+   "niche": true
+  },
+  {
+   "tag": "#game",
+   "score": 31.0,
+   "freq": 2,
+   "views": 899727,
+   "channels": 2,
+   "cats": [
+    "20"
+   ],
+   "niche": true
+  }
+ ],
+ "evergreen": {
+  "short": [
+   "#shorts",
+   "#ballrace",
+   "#marblerace",
+   "#satisfying",
+   "#physics",
+   "#simulation",
+   "#guessthewinner",
+   "#animation",
+   "#bouncebhai"
+  ],
+  "te": [
+   "#moralstory",
+   "#telugustories",
+   "#telugukathalu",
+   "#cartoon",
+   "#bouncebhai",
+   "#telugucartoon"
+  ],
+  "hi": [
+   "#moralstory",
+   "#hindikahani",
+   "#hindistories",
+   "#cartoon",
+   "#bouncebhai",
+   "#kahaniya"
+  ],
+  "en": [
+   "#moralstory",
+   "#englishstories",
+   "#kidsstories",
+   "#cartoon",
+   "#bouncebhai",
+   "#bedtimestories"
+  ]
+ }
+}
